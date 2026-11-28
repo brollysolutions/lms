@@ -1,0 +1,31 @@
+services:
+  drive-sync:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    init: true
+    depends_on:
+      api:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DJANGO_DEBUG: "false"
+      DJANGO_DB_PATH: /data/db.sqlite3
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Configure .env first}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/drive/service-account.json
+    entrypoint: ["python", "manage.py", "sync_drive_recordings", "--watch", "--interval", "300"]
+    volumes:
+      - data:/data
+      - ${DRIVE_CREDENTIALS_FILE:?Set DRIVE_CREDENTIALS_FILE in .env}:/run/drive/service-account.json:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+  api:
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/drive/service-account.json
+    volumes:
+      - ${DRIVE_CREDENTIALS_FILE:?Set DRIVE_CREDENTIALS_FILE in .env}:/run/drive/service-account.json:ro

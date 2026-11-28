@@ -1,0 +1,14 @@
+services:
+  api:
+    environment:
+      DJANGO_SCRIPT_NAME: ""
+      DJANGO_ALLOWED_HOSTS: student.digitalbrolly.com,localhost,127.0.0.1
+      FRONTEND_URL: https://student.digitalbrolly.com
+      CORS_ALLOWED_ORIGINS: https://student.digitalbrolly.com
+      CSRF_TRUSTED_ORIGINS: https://student.digitalbrolly.com
+  web:
+    build:
+      args:
+        VITE_BASE_PATH: /
+        GATEWAY_CONFIG: nginx-root.conf
+        GATEWAY_WEB_ROOT: /usr/share/nginx/html/
