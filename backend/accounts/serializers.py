@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.conf import settings
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.utils import get_md5_hash_password
@@ -7,9 +8,14 @@ from .models import User
 
 
 class UserSerializer(serializers.ModelSerializer):
+    can_change_password = serializers.SerializerMethodField()
+
+    def get_can_change_password(self, user):
+        return user.role == 'student' and bool(settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH)
+
     class Meta:
         model = User
-        fields = ['id', 'email', 'name', 'role', 'is_active', 'bio', 'created_at']
+        fields = ['id', 'email', 'name', 'role', 'is_active', 'bio', 'created_at', 'can_change_password']
         read_only_fields = ['id', 'email', 'role', 'is_active', 'created_at']
 
 
@@ -39,6 +45,13 @@ class StudentUpdateSerializer(serializers.ModelSerializer):
 
 class EmailLoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
+    pin = serializers.CharField(required=False, max_length=32, trim_whitespace=False, write_only=True)
+    password = serializers.CharField(required=False, max_length=128, trim_whitespace=False, write_only=True)
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
+    password = serializers.CharField(min_length=10, max_length=128, trim_whitespace=False, write_only=True)
 
 
 class StaffSerializer(serializers.ModelSerializer):

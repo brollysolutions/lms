@@ -52,6 +52,8 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15), 'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
               'ROTATE_REFRESH_TOKENS': True, 'BLACKLIST_AFTER_ROTATION': True,
               'CHECK_REVOKE_TOKEN': True}
+LMS_ADMIN_PIN_HASH = os.getenv('LMS_ADMIN_PIN_HASH', '')
+LMS_STUDENT_DEFAULT_PASSWORD_HASH = os.getenv('LMS_STUDENT_DEFAULT_PASSWORD_HASH', '')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173').rstrip('/')
 CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:5173').split(',')
 CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if origin.strip()]

@@ -1,5 +1,6 @@
 from django.core import mail
 from django.core.cache import cache
+from django.contrib.auth.hashers import make_password
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 from accounts.models import User
@@ -66,6 +67,30 @@ class DirectStudentAccessTests(TestCase):
     def test_unknown_email_rejected_and_legacy_mail_endpoints_removed(self):
         self.api.force_authenticate(None)
         self.assertEqual(self.api.post('/api/auth/login/', {'email':'unknown@access.test'}).status_code, 401)
-        for path in ['password-reset/', 'password-reset/confirm/', 'invitations/accept/', 'change-password/']:
+        for path in ['password-reset/', 'password-reset/confirm/', 'invitations/accept/']:
             self.assertEqual(self.api.post('/api/auth/'+path, {}).status_code, 404)
+        self.assertEqual(self.api.post('/api/auth/change-password/', {}).status_code, 401)
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_configured_default_can_be_replaced_and_old_sessions_are_revoked(self):
+        temporary = 'initial-test-pass!55'
+        personal = 'fresh-personal-pass!77'
+        with self.settings(LMS_STUDENT_DEFAULT_PASSWORD_HASH=make_password(temporary)):
+            student = self.grant()['student']
+            self.api.force_authenticate(None)
+            credentials = {'email': student['email']}
+            self.assertEqual(self.api.post('/api/auth/login/', credentials).status_code, 401)
+            login = self.api.post('/api/auth/login/', {**credentials, 'password': temporary})
+            self.assertEqual(login.status_code, 200)
+            self.assertTrue(login.data['user']['can_change_password'])
+            self.api.credentials(HTTP_AUTHORIZATION='Bearer ' + login.data['access'])
+            self.assertEqual(self.api.post('/api/auth/change-password/', {
+                'current_password': 'incorrect', 'password': personal,
+            }).status_code, 400)
+            self.assertEqual(self.api.post('/api/auth/change-password/', {
+                'current_password': temporary, 'password': personal,
+            }).status_code, 204)
+            self.assertEqual(self.api.get('/api/auth/profile/').status_code, 401)
+            self.api.credentials()
+            self.assertEqual(self.api.post('/api/auth/login/', {**credentials, 'password': temporary}).status_code, 401)
+            self.assertEqual(self.api.post('/api/auth/login/', {**credentials, 'password': personal}).status_code, 200)

@@ -1,16 +1,17 @@
-"""Package source and the subpath build, excluding credentials and classroom data."""
+"""Package source and available production builds, excluding credentials and classroom data."""
 import hashlib
 from pathlib import Path
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
 build = root / 'frontend' / 'dist-brolly'
-if not (build / 'index.html').is_file():
+if not all((build / name).is_file() for name in ('index.html', 'workspace.html', 'sitemap.xml')):
     raise SystemExit('Build the frontend first: npm run build:brolly (or build:brolly:portable).')
-output = root / 'artifacts' / 'skillforge-brolly.zip'
+output = root / 'artifacts' / 'brolly-lms.zip'
 output.parent.mkdir(exist_ok=True)
 files = set()
-for name in ['backend', 'frontend/src', 'frontend/dist-brolly', 'infra', 'scripts', 'docs']:
+for name in ['backend', 'frontend/src', 'frontend/public', 'frontend/e2e',
+             'frontend/dist', 'frontend/dist-brolly', 'infra', 'scripts', 'docs']:
     for path in (root / name).rglob('*'):
         if not path.is_file():
             continue
@@ -25,9 +26,10 @@ for name in ['backend', 'frontend/src', 'frontend/dist-brolly', 'infra', 'script
             raise SystemExit('Refusing to package a file outside the workspace.')
         files.add(path)
 for name in ['README.md', '.gitignore', '.dockerignore', '.env.example', 'docker-compose.yml',
-             'docker-compose.student.yml',
+             'docker-compose.student.yml', 'docker-compose.lms.yml',
              'frontend/Dockerfile', 'frontend/package.json', 'frontend/package-lock.json',
-             'frontend/index.html', 'frontend/vite.config.js', 'frontend/vite.portable.config.js',
+             'frontend/index.html', 'frontend/workspace.html', 'frontend/vite.config.js',
+             'frontend/vite.portable.config.js', 'frontend/playwright.config.js',
              'frontend/.env.example', 'frontend/.env.brolly']:
     path = root / name
     if path.is_file():

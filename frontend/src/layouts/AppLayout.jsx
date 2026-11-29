@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, BookOpen, Layers, FileText, BarChart3, FileBarChart2, Trophy, Bell, Settings, LogOut, Code2, Route, UserRound, Menu, X, Sun, Moon } from 'lucide-react';
+import { LayoutDashboard, Users, BookOpen, Layers, FileText, BarChart3, FileBarChart2, Trophy, Bell, Settings, LogOut, Route, UserRound, Menu, X, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui';
-const trainerLinks = [['/classroom','Class recordings',BookOpen],['/', 'Overview', LayoutDashboard], ['/batches','My batches',Layers], ['/students','Students',Users], ['/courses','Courses',BookOpen], ['/topics','Topics',Layers], ['/materials','Study materials',FileText], ['/performance','Student performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/leaderboard','Leaderboard',Trophy]];
-const managerLinks = [['/','Overview',LayoutDashboard],['/team','Team access',Users],['/students','Students',Users],['/courses','Courses',BookOpen],['/batches','Batches',Layers],['/performance','Student performance',BarChart3]];
-const studentLinks = [['/classroom','My classroom',BookOpen],['/','Overview',LayoutDashboard], ['/performance','My performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/learning-path','Learning path',Route], ['/leaderboard','Leaderboard',Trophy]];
+import { appPath } from '../utils/paths';
+const trainerLinks = [['/classroom','Class recordings',BookOpen],['/dashboard', 'Overview', LayoutDashboard], ['/batches','My batches',Layers], ['/students','Students',Users], ['/courses','Courses',BookOpen], ['/topics','Topics',Layers], ['/materials','Study materials',FileText], ['/performance','Student performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/leaderboard','Leaderboard',Trophy]];
+const managerLinks = [['/dashboard','Overview',LayoutDashboard],['/team','Team access',Users],['/students','Students',Users],['/courses','Courses',BookOpen],['/batches','Batches',Layers],['/performance','Student performance',BarChart3]];
+const studentLinks = [['/classroom','My classroom',BookOpen],['/dashboard','Overview',LayoutDashboard], ['/performance','My performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/learning-path','Learning path',Route], ['/leaderboard','Leaderboard',Trophy]];
 export default function AppLayout() {
   const { user, logout } = useAuth(); const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -35,16 +36,16 @@ export default function AppLayout() {
   const toggleTheme = () => { setDark(!dark); localStorage.setItem('sf-theme', dark ? 'light' : 'dark'); };
   const links = user.role === 'admin' ? [...managerLinks,['/classroom','Class recordings',BookOpen]] : user.role === 'sales' ? managerLinks : user.role === 'trainer' ? trainerLinks : studentLinks;
   const groups = user.role==='trainer'
-    ? [['Workspace',['/','/batches','/students']],['Teaching',['/courses','/topics','/materials','/classroom']],['Progress',['/performance','/reports','/leaderboard']]]
+    ? [['Workspace',['/dashboard','/batches','/students']],['Teaching',['/courses','/topics','/materials','/classroom']],['Progress',['/performance','/reports','/leaderboard']]]
     : user.role==='student'
-    ? [['Workspace',['/']],['Your learning',['/classroom']],['Your progress',['/performance','/reports','/learning-path','/leaderboard']]]
-    : [['Workspace',['/']],['People & courses',['/team','/students','/courses','/batches']],['Learning outcomes',['/classroom','/performance']]];
-  const currentPage=links.find(([path])=>path==='/'?location.pathname==='/':location.pathname===path||location.pathname.startsWith(path+'/'))?.[1] || ({'/profile':'My profile','/notifications':'Notifications','/settings':'Settings'}[location.pathname]) || 'Workspace';
+    ? [['Workspace',['/dashboard']],['Your learning',['/classroom']],['Your progress',['/performance','/reports','/learning-path','/leaderboard']]]
+    : [['Workspace',['/dashboard']],['People & courses',['/team','/students','/courses','/batches']],['Learning outcomes',['/classroom','/performance']]];
+  const currentPage=links.find(([path])=>location.pathname===path||(path!=='/dashboard'&&location.pathname.startsWith(path+'/')))?.[1] || ({'/profile':'My profile','/notifications':'Notifications','/settings':'Settings'}[location.pathname]) || 'Workspace';
   return <div className="app-shell"><a href="#main-content" className="skip-link">Skip to content</a>
     {open && <div className="sidebar-overlay" onClick={() => setOpen(false)}/>}
     <aside role={mobile&&open?"dialog":undefined} aria-modal={mobile&&open?true:undefined} aria-label="Workspace navigation" id="workspace-navigation" inert={mobile&&!open?true:undefined} ref={navigation} className={`sidebar ${open ? 'open' : ''}`}>
-      <button type="button" className="drawer-close" aria-label="Close navigation" aria-expanded={open} onClick={()=>setOpen(false)}><X size={20}/></button><Link to="/" className="brand"><span className="brand-mark"><Code2 size={18}/></span><span>SkillForge</span></Link>
-      <nav aria-label="Main navigation">{groups.map(([title,paths])=><div className="nav-group" key={title}><div className="nav-label">{title}</div>{links.filter(([path])=>paths.includes(path)).map(([to,label,Icon])=><NavLink key={to} to={to} end={to==='/'} onClick={()=>setOpen(false)}><Icon size={17}/><span>{label}</span></NavLink>)}</div>)}</nav>
+      <button type="button" className="drawer-close" aria-label="Close navigation" aria-expanded={open} onClick={()=>setOpen(false)}><X size={20}/></button><Link to="/dashboard" className="brand"><img src={appPath('brand/brolly-icon.svg')} width="32" height="32" alt=""/><span>Brolly LMS</span></Link>
+      <nav aria-label="Main navigation">{groups.map(([title,paths])=><div className="nav-group" key={title}><div className="nav-label">{title}</div>{links.filter(([path])=>paths.includes(path)).map(([to,label,Icon])=><NavLink key={to} to={to} end={to==='/dashboard'} onClick={()=>setOpen(false)}><Icon size={17}/><span>{label}</span></NavLink>)}</div>)}</nav>
       <div className="sidebar-bottom"><NavLink to="/notifications" onClick={() => setOpen(false)}><Bell size={17}/>Notifications</NavLink>
         <NavLink to={user.role === 'trainer' ? '/settings' : '/profile'} onClick={() => setOpen(false)}>{user.role === 'trainer' ? <Settings size={17}/> : <UserRound size={17}/>} {user.role === 'trainer' ? 'Settings' : 'Profile'}</NavLink>
         <div className="user-card"><span className="avatar">{user.name?.[0]?.toUpperCase() || 'S'}</span><div><strong>{user.name}</strong><small>{user.role.charAt(0).toUpperCase()+user.role.slice(1)}</small></div><button title="Sign out" aria-label="Sign out" onClick={() => logout().catch(() => toast('Signed out locally. The server could not be reached.', 'error'))}><LogOut size={17}/></button></div>

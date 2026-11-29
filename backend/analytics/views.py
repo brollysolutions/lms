@@ -68,7 +68,7 @@ class ExportAnalyticsView(APIView):
                          exclude_coding=request.query_params.get('exclude_coding') == '1')
         if request.query_params.get('format') == 'pdf':
             from reports.services import render_pdf
-            return FileResponse(render_pdf('SkillForge AI - Classroom Analytics', data['metrics'],
+            return FileResponse(render_pdf('Brolly LMS - Classroom Analytics', data['metrics'],
                                 {'topic_performance': [f"{t['name']}: {t['score']}%" for t in data['topic_scores']]}),
                                 as_attachment=True, filename='skillforge-analytics.pdf')
         buffer = io.StringIO()

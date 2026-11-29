@@ -138,5 +138,5 @@ class BatchReportDownloadView(APIView):
     def get(self, request, pk):
         report = get_object_or_404(BatchReport, pk=pk, trainer=request.user)
         sections = {key: value for key,value in report.narrative.items() if key != 'priority_topic_ids'}
-        return FileResponse(render_pdf('SkillForge AI - Classroom Learning Gaps', report.metrics, sections),
+        return FileResponse(render_pdf('Brolly LMS - Classroom Learning Gaps', report.metrics, sections),
                             as_attachment=True, filename=f'skillforge-batch-report-{pk}.pdf')

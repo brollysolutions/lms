@@ -1,5 +1,10 @@
 from django.db import transaction, IntegrityError
+from django.conf import settings
+from django.contrib.auth.hashers import check_password
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import generics, serializers, viewsets
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,7 +15,13 @@ from core.api import AuthThrottle
 from core.access import IsStaffRole, IsManager, visible_students
 from core.models import audit
 from .models import User
-from .serializers import UserSerializer, InviteSerializer, StudentUpdateSerializer, AccessRefreshSerializer
+from .serializers import UserSerializer, InviteSerializer, StudentUpdateSerializer, AccessRefreshSerializer, ChangePasswordSerializer
+
+
+def student_password_matches(user, password):
+    if user.password and user.has_usable_password():
+        return user.check_password(password)
+    return check_password(password, settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH)
 
 
 class AccessRefreshView(TokenRefreshView):
@@ -27,8 +38,13 @@ class LoginView(APIView):
         data.is_valid(raise_exception=True)
         user = User.objects.filter(email=data.validated_data['email'].strip().lower(), is_active=True).first()
         if not user:
-            from rest_framework.exceptions import AuthenticationFailed
             raise AuthenticationFailed('This email does not have active access. Contact your trainer or sales team.')
+        if user.role == 'admin' and settings.LMS_ADMIN_PIN_HASH:
+            if not check_password(data.validated_data.get('pin', ''), settings.LMS_ADMIN_PIN_HASH):
+                raise AuthenticationFailed('Use admin sign-in and enter the correct PIN.')
+        if user.role == 'student' and settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH:
+            if not student_password_matches(user, data.validated_data.get('password', '')):
+                raise AuthenticationFailed('Enter the correct student password.')
         refresh = RefreshToken.for_user(user)
         audit(user, 'account.email_login', user)
         return Response({'access': str(refresh.access_token), 'refresh': str(refresh),
@@ -40,6 +56,32 @@ class ProfileView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class ChangePasswordView(APIView):
+    throttle_classes = [AuthThrottle]
+
+    @transaction.atomic
+    def post(self, request):
+        if request.user.role != 'student' or not settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH:
+            raise PermissionDenied()
+        data = ChangePasswordSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = User.objects.select_for_update().get(pk=request.user.pk)
+        current = data.validated_data['current_password']
+        password = data.validated_data['password']
+        if not user.is_active or not student_password_matches(user, current):
+            raise serializers.ValidationError({'current_password': 'Enter your current password.'})
+        if password == current or check_password(password, settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH):
+            raise serializers.ValidationError({'password': 'Choose a new password different from the default and your current password.'})
+        try:
+            validate_password(password, user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({'password': error.messages}) from error
+        user.set_password(password)
+        user.save(update_fields=['password'])
+        audit(user, 'account.password_changed', user)
+        return Response(status=204)
 
 
 class LogoutView(APIView):

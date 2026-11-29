@@ -11,13 +11,13 @@ your server. Run the commands below on the Linux server, in its own directory.
 
 ## 1. Copy and configure
 
-Upload/extract `artifacts/skillforge-brolly.zip` into `/root/skillforge-ai` (or copy
+Upload/extract `artifacts/brolly-lms.zip` into `/root/skillforge-ai` (or copy
 the repository without local secrets, `.venv`, `node_modules`, databases or uploads).
 Do not put these files in the current `kundli` project directory. For example:
 
 ```bash
 mkdir -p /root/skillforge-ai
-unzip /path/to/skillforge-brolly.zip -d /root/skillforge-ai
+unzip /path/to/brolly-lms.zip -d /root/skillforge-ai
 cd /root/skillforge-ai
 docker compose version
 ss -ltnp '( sport = :3830 )'

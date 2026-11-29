@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from accounts.views import LoginView, ProfileView, LogoutView, StudentViewSet, StaffViewSet, AccessRefreshView
+from accounts.views import LoginView, ProfileView, LogoutView, StudentViewSet, StaffViewSet, AccessRefreshView, ChangePasswordView
 from courses.views import CourseViewSet, TopicViewSet, BatchViewSet
 from materials.views import MaterialViewSet
 from assignments.views import AssignmentViewSet
@@ -37,6 +37,7 @@ urlpatterns = [
     path('api/auth/token/refresh/', AccessRefreshView.as_view()),
     path('api/auth/logout/', LogoutView.as_view()),
     path('api/auth/profile/', ProfileView.as_view()),
+    path('api/auth/change-password/', ChangePasswordView.as_view()),
     path('api/admin/dashboard/', AdminDashboardView.as_view()),
     path('api/student/dashboard/', DashboardView.as_view()),
     path('api/student/performance/', DashboardView.as_view()),

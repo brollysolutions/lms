@@ -9,6 +9,25 @@ async function visit(page, route) {
 import path from 'node:path';
 const credentialPath=path.resolve('../.task-temp/browser-credentials.json');
 
+test('public landing and FAQ work without JavaScript, and workspace routes discourage indexing', async ({ browser, baseURL, request }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(baseURL);
+    await expect(page.locator('h1')).toHaveText('Smarter Learning Management for Training Institutes');
+    await expect(page.getByRole('img', { name: /Illustrated Brolly LMS dashboard/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Login to Brolly LMS' })).toHaveAttribute('href', '/login');
+    await expect(page.locator('#faqs h3')).toHaveCount(6);
+    await expect(page.locator('#faqs details, #faqs summary')).toHaveCount(0);
+    await expect(page.getByText(/sync worker periodically imports/)).toBeVisible();
+    const source = await (await request.get('/dashboard')).text();
+    expect(source).toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(source).not.toContain('Smarter Learning Management');
+  } finally {
+    await context.close();
+  }
+});
+
 test('login is usable on desktop and mobile',async({page})=>{
   await visit(page,'/login');
   await expect(page.getByRole('heading',{name:'Welcome back.',exact:true})).toBeVisible();
@@ -31,7 +50,7 @@ test('trainer routes render without browser exceptions',async({page})=>{
     await expect(page.locator('main h1')).toBeVisible();
   }
   await page.setViewportSize({width:390,height:844});
-  await visit(page,'/');
+  await visit(page,'/dashboard');
   await expect(page.getByRole('heading',{name:'Welcome back, Alex.'})).toBeVisible();
   await page.getByRole('button',{name:'Open navigation'}).click();
   await expect(page.getByRole('link',{name:'Courses',exact:true})).toBeVisible();
@@ -52,13 +71,19 @@ test('sales enrolls a student and both portals show the batch',async({page})=>{
   await expect(page.getByRole('combobox',{name:'Choose batch'}).locator('option').filter({hasText:batch})).toHaveCount(1);
   await page.getByRole('button',{name:'Sign out',exact:true}).click();await login(c.student);await visit(page,'/classroom');
   await expect(page.getByRole('combobox',{name:'Choose batch'}).locator('option').filter({hasText:batch})).toHaveCount(1);
-  await page.setViewportSize({width:390,height:844});await visit(page,'/');await expect(page.locator('main h1')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:'../artifacts/student-dashboard-mobile.png',fullPage:true});expect(errors).toEqual([]);
+  await page.setViewportSize({width:390,height:844});await visit(page,'/dashboard');await expect(page.locator('main h1')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);await page.screenshot({path:'../artifacts/student-dashboard-mobile.png',fullPage:true});expect(errors).toEqual([]);
 });
 
 test('admin sees team and organization results',async({page})=>{
   test.skip(!fs.existsSync(credentialPath),'Prepare the isolated API fixture first.');
   const c=JSON.parse(fs.readFileSync(credentialPath,'utf8'));
-  await visit(page,'/login');await page.getByLabel('Email address').fill(c.admin);await page.getByRole('button',{name:'Open my workspace'}).click();await expect(page.locator('main h1')).toBeVisible();await page.screenshot({path:'../artifacts/admin-dashboard-desktop.png',fullPage:true});
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/login\?admin=1$/);
+  await expect(page.getByLabel('Admin PIN')).toBeVisible();
+  await page.getByLabel('Email address').fill(c.admin);await page.getByRole('button',{name:'Open my workspace'}).click();await expect(page.locator('main h1')).toBeVisible();await page.screenshot({path:'../artifacts/admin-dashboard-desktop.png',fullPage:true});
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole('heading',{name:'Welcome back, Admin.'})).toBeVisible();
   for(const route of ['team','students','courses','batches','performance','classroom']){await visit(page,`/${route}`);await expect(page.locator('main h1')).toBeVisible();}
 });
 

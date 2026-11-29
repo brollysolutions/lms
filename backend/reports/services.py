@@ -76,6 +76,6 @@ def render_pdf(title, metrics, sections):
         for text in values:
             story.append(Paragraph(escape(str(text)).replace('\n','<br/>'), styles['BodyText']))
             story.append(Spacer(1,8))
-    SimpleDocTemplate(buffer, title='SkillForge AI Performance Report').build(story)
+    SimpleDocTemplate(buffer, title='Brolly LMS Performance Report').build(story)
     buffer.seek(0)
     return buffer

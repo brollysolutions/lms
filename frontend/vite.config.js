@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import publicLanding from './scripts/public-landing.mjs';
 const projectRoot=path.dirname(fileURLToPath(import.meta.url));
 function monacoAssets(){
   const source=path.join(projectRoot,'node_modules/monaco-editor/min/vs');
@@ -37,11 +38,14 @@ export default defineConfig(({mode})=>{
     rewrite:url=>base==='/'?url:url.slice(base.length-1)} };
   return {
   base,
-  plugins: [react(), tailwindcss(), monacoAssets()],
+  appType: 'mpa',
+  plugins: [react(), tailwindcss(), monacoAssets(), publicLanding(base, process.env.VITE_PUBLIC_SITE_ORIGIN || env.VITE_PUBLIC_SITE_ORIGIN)],
   server: { port: 5173, strictPort:true, proxy },
   preview: { strictPort:true, proxy },
   test: { environment: 'jsdom', setupFiles: './src/test/setup.js', exclude: ['node_modules/**', 'e2e/**'] },
-  build: { outDir:mode==='brolly'?'dist-brolly':'dist', rollupOptions: { output: { manualChunks(id) {
+  build: { outDir:mode==='brolly'?'dist-brolly':'dist', rollupOptions: {
+    input: { landing: path.join(projectRoot, 'index.html'), workspace: path.join(projectRoot, 'workspace.html') },
+    output: { manualChunks(id) {
     if (id.includes('monaco-editor')) return 'editor';
     if (id.includes('recharts')) return 'charts';
   } } } },

@@ -29,7 +29,7 @@ test('recording history opens from the dashboard and mobile navigation traps foc
   await expect(page.getByRole('button',{name:'Open navigation'})).toBeFocused();
   expect(await page.evaluate(()=>document.body.style.overflow)).not.toBe('hidden');
 });
-const routes={admin:['/','/team','/students','/courses','/topics','/batches','/performance','/notifications','/profile'],sales:['/','/team','/students','/courses','/batches','/performance','/notifications','/profile'],trainer:['/','/batches','/students','/courses','/topics','/materials','/performance','/reports','/leaderboard','/notifications','/settings','/profile'],student:['/','/performance','/reports','/learning-path','/leaderboard','/notifications','/profile']};
+const routes={admin:['/dashboard','/team','/students','/courses','/topics','/batches','/performance','/notifications','/profile'],sales:['/dashboard','/team','/students','/courses','/batches','/performance','/notifications','/profile'],trainer:['/dashboard','/batches','/students','/courses','/topics','/materials','/performance','/reports','/leaderboard','/notifications','/settings','/profile'],student:['/dashboard','/performance','/reports','/learning-path','/leaderboard','/notifications','/profile']};
 async function audit(page,route){
   await expect(page.locator('main h1')).toHaveCount(1);
   await expect(page.locator('main [role="alert"]')).toHaveCount(0);
@@ -55,7 +55,7 @@ for(const role of Object.keys(routes))test(`${role}: every page, control label, 
     await page.setViewportSize({width,height:1000});
     for(const route of routes[role]){await visit(page,route);await expect(page.locator('main h1')).toBeVisible();await audit(page,`${role} ${width} ${route}`);}
   }
-  await visit(page,'/');await page.getByRole('button',{name:'Toggle color theme'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await audit(page,`${role} dark`);
+  await visit(page,'/dashboard');await page.getByRole('button',{name:'Toggle color theme'}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await audit(page,`${role} dark`);
   await page.screenshot({path:`../artifacts/ui-${role}-mobile-dark.png`,fullPage:true});
   await page.getByRole('button',{name:'Toggle color theme'}).click();await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:`../artifacts/ui-${role}-desktop.png`,fullPage:true});expect(errors).toEqual([]);
 });
@@ -78,7 +78,7 @@ test('report and student performance details',async({page})=>{
     await visit(page,'/login');await page.getByRole('textbox',{name:'Email address',exact:true}).fill(credentials[role]);await page.getByRole('button',{name:'Open my workspace'}).click();await expect(page.locator('main h1')).toBeVisible();
     const paths=[`/reports/${data.report}`];
     if(role==='trainer')paths.push(`/students/${data.student}`);
-    for(const width of [1440,390]){await page.setViewportSize({width,height:1000});for(const path of paths){await visit(page,path);await expect(page.locator('main h1')).toBeVisible();await audit(page,`${role} ${width} ${path}`);}}
+    for(const width of [1440,390]){await page.setViewportSize({width,height:1000});for(const path of paths){await visit(page,path);await expect(page.locator('main h1')).toBeVisible();await expect(page.locator('.breadcrumb strong')).toHaveText(path.startsWith('/reports/')?'Reports':'Students');await audit(page,`${role} ${width} ${path}`);}}
   }
   expect(errors).toEqual([]);
 });

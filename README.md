@@ -1,6 +1,14 @@
-# SkillForge AI
+# Brolly LMS
 
 A Django + React application for trainer-managed assessments, secure Python coding challenges, AI assignment generation, and evidence-based student reports.
+
+## Public landing page
+
+The public page is static HTML at the frontend base path. The React workspace starts at `/dashboard` after sign-in, relative to the same base. On a custom static host, serve `index.html` at the base and use `workspace.html` as the fallback for React routes. The included nginx configurations handle both paths.
+
+Set `VITE_PUBLIC_SITE_ORIGIN` at build time for a different public origin. The default canonical URLs match the existing deployment configurations at `https://student.digitalbrolly.com/` and `https://brollysolutions.in/skillforge/`.
+
+The standalone build includes `/robots.txt` and `/sitemap.xml`. For a subpath deployment, add `Sitemap: https://brollysolutions.in/skillforge/sitemap.xml` to the parent host’s `/robots.txt`. Keep the workspace URLs crawlable so search engines can read their `noindex` directive. The public sitemap lists only the landing page.
 
 ## Deploy with Docker
 
