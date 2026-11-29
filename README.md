@@ -10,6 +10,8 @@ Set `VITE_PUBLIC_SITE_ORIGIN` at build time for a different public origin. The d
 
 The standalone build includes `/robots.txt` and `/sitemap.xml`. For a subpath deployment, add `Sitemap: https://brollysolutions.in/skillforge/sitemap.xml` to the parent host’s `/robots.txt`. Keep the workspace URLs crawlable so search engines can read their `noindex` directive. The public sitemap lists only the landing page.
 
+On the existing `student.digitalbrolly.com` Docker server, run `python3 scripts/deploy-student.py --update-admin` from the Git checkout to replace the LMS admin email and PIN. The script prompts for the credentials, backs up SQLite, stores the PIN hash in the server’s root `.env`, and verifies the new sign-in.
+
 ## Deploy with Docker
 
 For **https://brollysolutions.in/skillforge/**, use [the Docker deployment guide](docs/docker-deployment.md).
