@@ -23,6 +23,8 @@ class User(AbstractBaseUser, PermissionsMixin, Timestamped):
     name = models.CharField(max_length=120)
     role = models.CharField(max_length=10, choices=[('admin', 'Admin'), ('sales', 'Sales'), ('trainer', 'Trainer'), ('student', 'Student')], default='student')
     trainer = models.ForeignKey('self', null=True, blank=True, on_delete=models.PROTECT, related_name='students')
+    failed_login_attempts = models.PositiveSmallIntegerField(default=0)
+    login_locked_until = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     bio = models.TextField(blank=True, max_length=2000)

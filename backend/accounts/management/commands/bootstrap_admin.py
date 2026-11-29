@@ -1,3 +1,5 @@
+from getpass import getpass
+from django.contrib.auth.password_validation import validate_password
 from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
@@ -5,7 +7,7 @@ from accounts.models import User
 
 
 class Command(BaseCommand):
-    help = 'Create the single platform administrator for email-only sign-in.'
+    help = 'Create the single platform administrator with a password.'
 
     def add_arguments(self, parser):
         parser.add_argument('email')
@@ -21,5 +23,14 @@ class Command(BaseCommand):
             raise CommandError('An admin already exists. Only one admin is permitted.')
         if User.objects.filter(email=email).exists():
             raise CommandError('This email belongs to an existing account.')
-        User.objects.create_user(email, name=options['name'], role='admin', is_staff=True, is_superuser=True)
-        self.stdout.write(self.style.SUCCESS('Admin access granted. Sign in with this email. No email was sent.'))
+        admin = User(email=email, name=options['name'], role='admin', is_staff=True, is_superuser=True)
+        password = getpass('Admin password: ')
+        if password != getpass('Confirm admin password: '):
+            raise CommandError('Passwords do not match.')
+        try:
+            validate_password(password, admin)
+        except ValidationError as error:
+            raise CommandError(' '.join(error.messages))
+        admin.set_password(password)
+        admin.save()
+        self.stdout.write(self.style.SUCCESS('Admin account created.'))

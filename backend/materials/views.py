@@ -2,7 +2,8 @@ from django.http import FileResponse
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from core.api import IsTrainer, AIThrottle
+from core.api import AIThrottle
+from core.access import IsTeachingStaff
 from core.models import audit
 from .models import StudyMaterial
 from .extraction import extract, normalize, MAX_TEXT
@@ -35,12 +36,14 @@ class MaterialSerializer(serializers.ModelSerializer):
 
 
 class MaterialViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsTrainer]
+    permission_classes = [IsTeachingStaff]
     serializer_class = MaterialSerializer
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        qs = StudyMaterial.objects.filter(trainer=self.request.user).select_related('course').order_by('-created_at')
+        qs = StudyMaterial.objects.select_related('course').order_by('-created_at')
+        if self.request.user.role == 'trainer':
+            qs = qs.filter(trainer=self.request.user)
         if self.request.query_params.get('course'):
             qs = qs.filter(course_id=self.request.query_params['course'])
         return qs

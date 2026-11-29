@@ -4,12 +4,12 @@ This update adds one admin, sales staff, trainers, and students. Existing traine
 
 ## Access
 
-- **Admin:** creates sales and trainer access, manages courses and batches, grants student access, and views all student performance.
-- **Sales:** creates trainer and student access, assigns courses and batches, and views staff details and performance. Sales cannot create admins/sales users, generate or publish assignments, or edit marks.
-- **Trainer:** manages their batches, adds students, creates/uploads or generates assignments, grades work, and releases results. A student can attend batches taught by different trainers. Each trainer sees only their own assessment results.
+- **Admin:** creates sales and trainer access, manages courses and batches, grants student access, and manages topics, study materials, reports, and organisation settings.
+- **Admission Team (Sales):** creates trainer and student access, assigns courses and batches, and views staff details and performance. Sales cannot create admins/sales users, generate or publish assignments, or edit marks.
+- **Trainer:** manages their assigned batches, creates/uploads or generates assignments, grades work, and releases results. A student can attend batches taught by different trainers. Each trainer sees only their own assessment results.
 - **Student:** sees assigned work and their own released results.
 
-Login accepts `{ "email": "approved@example.com" }`. Addresses are trimmed and normalized to lowercase. Only existing active accounts can sign in. No password, OTP, invitation, or login email is used, as requested. **This identifies an account but does not verify the person: anyone who knows an approved email can access that account, including staff accounts.** Role permissions still apply after sign-in. Deactivation invalidates access and refresh sessions, including after reactivation.
+Login requires an email and individual password for every role. Addresses are normalized to lowercase. Five failed password attempts lock the account for 15 minutes. Deactivation revokes sessions and clears the password. After reactivating an account, set a new password with Django's interactive `changepassword` command.
 
 ## First setup
 
@@ -20,11 +20,11 @@ Run migrations, then create the single admin using an email you control:
 .\.venv\Scripts\python.exe backend\manage.py bootstrap_admin admin@example.com --name "Platform Admin"
 ```
 
-Replace the example address with the real admin email. The database permits at most one admin. `bootstrap_admin` refuses to overwrite an existing account. If exactly one legacy trainer has superuser status and no admin exists, migration promotes that account to admin. Other trainers are preserved. The admin can sign into the application with their email and add staff under **Team access**. There are no default admin credentials.
+Replace the example address with the real admin email. The database permits at most one admin. `bootstrap_admin` refuses to overwrite an existing account. If exactly one legacy trainer has superuser status and no admin exists, migration promotes that account to admin. Other trainers are preserved. The admin can sign into the application with their email and password and add staff under **Team access**. There are no default admin credentials.
 
 ## Teaching workflow
 
-1. Admin/sales adds trainers and students by name and personal email.
+1. Admin/sales adds trainers and students by name, personal email, and an initial password.
 2. Create a course with its primary trainer. Create batches under that course, assigning a trainer to each batch. Trainers can see courses where they own the course or teach a batch.
 3. Enroll students from the batch roster. This also enrolls them in its course. A batch can have many students and each trainer can have many batches.
 4. In **Batches**, choose **Create / upload task** or **Generate with AI**. Task upload accepts PDF, DOCX, or TXT and imports its text for review (maximum 12,000 characters). Set one task, its marks, deadline, and attempt duration. For coding tasks, enter one visible input and expected output. AI generates one task only. Written/practical tasks use an explicit trainer-reviewed rubric.
@@ -41,12 +41,16 @@ All paths below are relative to `/api/`.
 | Endpoint | Purpose |
 | --- | --- |
 | `GET/POST staff/`, `PATCH staff/{id}/` | Admin/sales manage permitted staff roles |
-| `GET/POST batches/`, `PATCH batches/{id}/` | Staff manage batches; trainers are restricted to their own |
-| `GET/POST batches/{id}/members/` | Read roster or enroll `student_ids`; also grants course enrollment |
+| `GET/POST batches/`, `PATCH batches/{id}/` | Admin and Admission Team create batches. Trainers see and manage their own batches. |
+| `GET/POST batches/{id}/members/` | Staff can read authorized rosters. Admin and Admission Team can enroll `student_ids` in the batch and course. |
 | `POST assignments/import-question/` | Trainer-only multipart `file`; returns extracted `prompt` |
 | `POST assignments/` | Accepts optional `batch`; batch tasks require a deadline |
 | `POST ai/generate-assignment/` | Accepts optional `batch`; `number_of_questions` must be 1 |
 | `GET assignments/?batch={id}` | Filter assignments by batch |
 | `GET analytics/overview/?batch={id}` | Staff-only filter, combined with existing course/student/date filters |
 
-Password reset/change and invitation-acceptance routes are removed. `POST admin/students/` returns `student` and `detail`, without an initial password. `POST auth/login/` accepts email only. Token refresh/logout remain available.
+The web forms ask for an initial password when creating staff or student accounts.
+Account responses omit the password. Signed-in users may change their password
+at `POST auth/change-password/`. Token refresh and logout remain available.
+`GET lms/classroom/courses/` gives students their active enrolled course outlines,
+including when they have no batch. Batch recordings require batch membership.

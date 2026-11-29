@@ -14,12 +14,15 @@ from .models import PerformanceReport, LearningRecommendation
 
 
 def build_report(trainer, student):
-    snapshot = analytics(student, {'trainer': trainer.pk})
-    submissions = list(Submission.objects.filter(student=student, assignment__trainer=trainer, status='evaluated', assignment__results_released=True)
-                       .select_related('assignment').prefetch_related('responses__question').order_by('-submitted_at')[:100])
+    scope = {} if trainer.role == 'admin' else {'trainer': trainer.pk}
+    snapshot = analytics(student, scope)
+    submissions = Submission.objects.filter(student=student, status='evaluated', assignment__results_released=True)
+    if scope:
+        submissions = submissions.filter(assignment__trainer=trainer)
+    submissions = list(submissions.select_related('assignment').prefetch_related('responses__question').order_by('-submitted_at')[:100])
     if not submissions:
         raise ValidationError('Release at least one evaluated assessment result before generating a report.')
-    assignments = accessible_assignments(student).filter(trainer=trainer, status='published', results_released=False)
+    assignments = accessible_assignments(student).filter(status='published', results_released=False, **scope)
     from core.access import visible_courses
     topics = Topic.objects.filter(course__in=visible_courses(trainer))
     evidence = {

@@ -88,7 +88,7 @@ class LeaderboardView(APIView):
         trainer = request.user if request.user.role == 'trainer' else request.user.trainer
         if not trainer:
             return Response({'enabled': False, 'rankings': []})
-        settings, _ = PlatformSettings.objects.get_or_create(trainer=trainer)
+        settings = PlatformSettings.for_classroom(trainer)
         if not settings.leaderboard_enabled:
             return Response({'enabled': False, 'rankings': []})
         qs = Submission.objects.filter(assignment__trainer=trainer, assignment__results_released=True, status='evaluated', student__is_active=True).select_related('student')

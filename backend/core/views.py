@@ -3,8 +3,7 @@ from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny
-from .api import IsTrainer
+from rest_framework.permissions import AllowAny, BasePermission
 from .models import Notification, PlatformSettings, AIUsageLog, audit
 
 
@@ -42,8 +41,13 @@ class SettingsSerializer(serializers.ModelSerializer):
         fields = ['organization_name','leaderboard_enabled','recommendations_enabled']
 
 
+class IsOrganizationAdmin(BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role == 'admin'
+
+
 class SettingsView(APIView):
-    permission_classes = [IsTrainer]
+    permission_classes = [IsOrganizationAdmin]
 
     def get(self, request):
         from code_execution.service import execution_configured, execution_provider

@@ -32,7 +32,14 @@ class PlatformSettings(models.Model):
     trainer = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     leaderboard_enabled = models.BooleanField(default=False)
     recommendations_enabled = models.BooleanField(default=True)
-    organization_name = models.CharField(max_length=100, default='SkillForge Academy')
+    organization_name = models.CharField(max_length=100, default='Digital Brolly')
+
+    @classmethod
+    def for_classroom(cls, trainer):
+        organization = cls.objects.filter(trainer__role='admin').first()
+        if organization is not None:
+            return organization
+        return cls.objects.get_or_create(trainer=trainer)[0]
 
 
 class AIUsageLog(models.Model):

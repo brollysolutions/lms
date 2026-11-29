@@ -1,10 +1,11 @@
 from django.db import transaction, IntegrityError
-from django.conf import settings
-from django.contrib.auth.hashers import check_password
+from datetime import timedelta
+from django.contrib.auth.hashers import check_password, make_password
+from django.utils import timezone
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import generics, serializers, viewsets
-from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,12 +17,6 @@ from core.access import IsStaffRole, IsManager, visible_students
 from core.models import audit
 from .models import User
 from .serializers import UserSerializer, InviteSerializer, StudentUpdateSerializer, AccessRefreshSerializer, ChangePasswordSerializer
-
-
-def student_password_matches(user, password):
-    if user.password and user.has_usable_password():
-        return user.check_password(password)
-    return check_password(password, settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH)
 
 
 class AccessRefreshView(TokenRefreshView):
@@ -36,19 +31,35 @@ class LoginView(APIView):
         from .serializers import EmailLoginSerializer
         data = EmailLoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        user = User.objects.filter(email=data.validated_data['email'].strip().lower(), is_active=True).first()
-        if not user:
-            raise AuthenticationFailed('This email does not have active access. Contact your trainer or sales team.')
-        if user.role == 'admin' and settings.LMS_ADMIN_PIN_HASH:
-            if not check_password(data.validated_data.get('pin', ''), settings.LMS_ADMIN_PIN_HASH):
-                raise AuthenticationFailed('Use admin sign-in and enter the correct PIN.')
-        if user.role == 'student' and settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH:
-            if not student_password_matches(user, data.validated_data.get('password', '')):
-                raise AuthenticationFailed('Enter the correct student password.')
+        email = data.validated_data['email'].strip().lower()
+        password = data.validated_data['password']
+        user = self.authenticate_account(email, password)
+        if user is None:
+            raise AuthenticationFailed('Invalid email or password, or sign-in is temporarily locked.')
         refresh = RefreshToken.for_user(user)
-        audit(user, 'account.email_login', user)
+        audit(user, 'account.password_login', user)
         return Response({'access': str(refresh.access_token), 'refresh': str(refresh),
                          'user': UserSerializer(user).data}, headers={'Cache-Control': 'no-store'})
+
+    def authenticate_account(self, email, password):
+        accounts = User.objects.filter(email=email, is_active=True)
+        for _ in range(5):
+            user = accounts.first()
+            now = timezone.now()
+            if not user or not user.has_usable_password() or (user.login_locked_until and user.login_locked_until > now):
+                make_password(password)
+                return None
+            authenticated = check_password(password, user.password)
+            failures = 0 if authenticated else (1 if user.login_locked_until else user.failed_login_attempts + 1)
+            locked_until = now + timedelta(minutes=15) if failures >= 5 else None
+            # Apply the result only if the account and its lockout state still match this attempt.
+            updated = accounts.filter(pk=user.pk, password=user.password, failed_login_attempts=user.failed_login_attempts,
+                                      login_locked_until=user.login_locked_until).update(
+                failed_login_attempts=failures, login_locked_until=locked_until,
+            )
+            if updated:
+                return user if authenticated else None
+        return None
 
 
 class ProfileView(generics.RetrieveUpdateAPIView):
@@ -63,17 +74,15 @@ class ChangePasswordView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        if request.user.role != 'student' or not settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH:
-            raise PermissionDenied()
         data = ChangePasswordSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         user = User.objects.select_for_update().get(pk=request.user.pk)
         current = data.validated_data['current_password']
         password = data.validated_data['password']
-        if not user.is_active or not student_password_matches(user, current):
+        if not user.is_active or not user.check_password(current):
             raise serializers.ValidationError({'current_password': 'Enter your current password.'})
-        if password == current or check_password(password, settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH):
-            raise serializers.ValidationError({'password': 'Choose a new password different from the default and your current password.'})
+        if password == current:
+            raise serializers.ValidationError({'password': 'Choose a new password different from your current password.'})
         try:
             validate_password(password, user)
         except DjangoValidationError as error:
@@ -106,18 +115,22 @@ class StudentViewSet(viewsets.ModelViewSet):
         q = self.request.query_params.get('search', '')
         return visible_students(self.request.user).filter(Q(name__icontains=q) | Q(email__icontains=q)).order_by('name', 'id')
 
+    def get_permissions(self):
+        if self.action == 'create':
+            return [IsManager()]
+        return super().get_permissions()
+
     @transaction.atomic
     def create(self, request):
         data = InviteSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         try:
-            student = User.objects.create_user(**data.validated_data, role='student',
-                trainer=request.user if request.user.role == 'trainer' else None)
+            student = User.objects.create_user(**data.validated_data, role='student')
         except IntegrityError:
             raise serializers.ValidationError({'email': 'This email already has an account.'})
         audit(request.user, 'student.access_granted', student)
         return Response({'student': self.get_serializer(student).data,
-                         'detail': 'Access granted. Sign in with this email only. No email was sent.'}, status=201)
+                         'detail': 'Account created. Sign in with the account email and password.'}, status=201)
 
     def perform_update(self, serializer):
         student = serializer.save()
@@ -141,8 +154,6 @@ class StaffViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         user = serializer.save()
-        user.set_unusable_password()
-        user.save(update_fields=['password'])
         audit(self.request.user, 'staff.access_granted', user)
 
     def perform_update(self, serializer):

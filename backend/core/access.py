@@ -7,6 +7,11 @@ class IsStaffRole(BasePermission):
         return request.user.is_authenticated and request.user.role in ('admin', 'sales', 'trainer')
 
 
+class IsTeachingStaff(BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role in ('admin', 'trainer')
+
+
 class IsManager(BasePermission):
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.role in ('admin', 'sales')

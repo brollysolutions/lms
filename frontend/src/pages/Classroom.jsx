@@ -9,6 +9,14 @@ export default function Classroom() {
   const [batches,setBatches]=useState([]), [batchId,setBatchId]=useState(''), [videoId,setVideoId]=useState(null), [folder,setFolder]=useState(''), [busy,setBusy]=useState(false), [error,setError]=useState(''), [notice,setNotice]=useState(''), [loaded,setLoaded]=useState(false);
   const [videoLink,setVideoLink]=useState(''), [videoTitle,setVideoTitle]=useState('');
   const [showManagement,setShowManagement]=useState(false);
+  const [courses,setCourses]=useState([]), [courseError,setCourseError]=useState('');
+  useEffect(()=>{
+    if(manage)return;
+    let active=true;
+    api.get('/lms/classroom/courses/').then(({data})=>{if(active)setCourses(data);})
+      .catch(error=>{if(active)setCourseError(errorText(error));});
+    return ()=>{active=false;};
+  },[manage]);
   async function load(){const {data}=await api.get('/lms/classroom/');setBatches(data);setBatchId(old=>data.some(b=>String(b.id)===old)?old:String(data[0]?.id??''));setLoaded(true);}
   useEffect(()=>{let alive=true;const refresh=()=>load().catch(e=>{if(alive)setError(errorText(e));});refresh();const timer=setInterval(refresh,60000);return()=>{alive=false;clearInterval(timer);};},[]);
   const batch=batches.find(b=>String(b.id)===batchId);
@@ -19,6 +27,19 @@ export default function Classroom() {
   return <section className="lms-page"><header><h1>{manage?'Class recordings':'My classroom'}</h1><p>Batch-wise Zoom recordings, added by video link or automatically synchronized from Google Drive.</p></header>
     {error&&<p className="inline-error" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     {!loaded&&!error&&<p>Loading classroom…</p>}{loaded&&!batches.length&&<p>No active batches are assigned to your account.</p>}
+    {courseError&&<p role="alert">{courseError}</p>}
+    {!!courses.length&&<section className="lms-panel" aria-label="Enrolled courses">
+      <h2>My courses</h2>
+      {courses.map(course=><details key={course.id}>
+        <summary>{course.title}</summary>
+        {course.description&&<p>{course.description}</p>}
+        {course.topics.map(topic=><article key={topic.id}>
+          <h3>{topic.title}</h3>
+          {topic.description&&<p>{topic.description}</p>}
+          {topic.learning_objectives&&<p>{topic.learning_objectives}</p>}
+        </article>)}
+      </details>)}
+    </section>}
     {!!batches.length&&<><label>Choose batch<select value={batchId} onChange={e=>setBatchId(e.target.value)} disabled={busy}>{batches.map(b=><option key={b.id} value={b.id}>{b.course} — {b.title}</option>)}</select></label>
     {manage&&batch&&<nav className="lms-actions" aria-label="Recording views">
       <button type="button" aria-pressed={!showManagement} disabled={busy} onClick={()=>setShowManagement(false)}>Recording history</button>
@@ -26,7 +47,7 @@ export default function Classroom() {
     </nav>}
     {batch&&(!manage||!showManagement)&&<section className="lms-panel" aria-labelledby="batch-recordings-heading">
       <h2 id="batch-recordings-heading">Batch-wise recording history</h2>
-      <p>{batch.course} ? {batch.title} ? {batch.recordings.length} {batch.recordings.length===1?'recording':'recordings'}</p>
+      <p>{batch.course} &mdash; {batch.title} &mdash; {batch.recordings.length} {batch.recordings.length===1?'recording':'recordings'}</p>
       {!manage&&<div><label htmlFor="recording-progress">{completed} of {batch.recordings.length} recordings completed</label><progress id="recording-progress" max={Math.max(1,batch.recordings.length)} value={completed}/><small>Completion is self-reported.</small></div>}
       {current?<div className="lms-grid">
         <div className="lms-panel"><h2>{current.title}</h2><iframe key={current.id} src={current.preview_url} title={current.title} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer"/><p>Sign in to the authorized Google account if Drive requests access. Newly uploaded recordings may need processing time.</p>{manage&&current.manual&&<button disabled={busy} onClick={()=>{if(window.confirm('Remove this manual recording from LMS?'))action(()=>api.delete(`/lms/manual-recordings/${current.id}/`),'Recording removed.');}}>Remove manual recording</button>}{!manage&&<button disabled={busy} onClick={()=>action(()=>api.post(`/lms/recordings/${current.id}/completion/`,{completed:!current.completed}),current.completed?'Marked incomplete.':'Marked completed.')}>{current.completed?'Mark incomplete':'Mark as completed'}</button>}</div>

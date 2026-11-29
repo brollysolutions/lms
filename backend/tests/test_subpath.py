@@ -33,12 +33,12 @@ class SubpathDeploymentTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response['Location'].startswith('/skillforge/django-admin/login/'), response['Location'])
 
-    def test_email_only_login_under_deployed_path_sends_no_mail(self):
-        self.api.force_authenticate(self.trainer)
-        response = self.api.post('/api/admin/students/', {'name':'Student', 'email':'learner@subpath.test'})
+    def test_password_login_under_deployed_path_sends_no_mail(self):
+        self.api.force_authenticate(User.objects.create_user('sales@subpath.test', role='sales'))
+        response = self.api.post('/api/admin/students/', {'name':'Student', 'email':'learner@subpath.test', 'password':'initial-test-pass!55'})
         self.assertEqual(response.status_code, 201)
         self.api.force_authenticate(None)
-        response = self.api.post('/api/auth/login/', {'email':'learner@subpath.test'})
+        response = self.api.post('/api/auth/login/', {'email':'learner@subpath.test', 'password':'initial-test-pass!55'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 0)
 

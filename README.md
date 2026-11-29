@@ -10,7 +10,7 @@ Set `VITE_PUBLIC_SITE_ORIGIN` at build time for a different public origin. The d
 
 The standalone build includes `/robots.txt` and `/sitemap.xml`. For a subpath deployment, add `Sitemap: https://brollysolutions.in/skillforge/sitemap.xml` to the parent host’s `/robots.txt`. Keep the workspace URLs crawlable so search engines can read their `noindex` directive. The public sitemap lists only the landing page.
 
-On the existing `student.digitalbrolly.com` Docker server, run `python3 scripts/deploy-student.py --update-admin` from the Git checkout to replace the LMS admin email and PIN. The script prompts for the credentials, backs up SQLite, stores the PIN hash in the server’s root `.env`, and verifies the new sign-in.
+On the existing `student.digitalbrolly.com` Docker server, run `python3 scripts/deploy-student.py --update-admin` from the Git checkout to replace the LMS admin email and password. The script prompts for the credentials, backs up SQLite, updates the password hash in the database, and verifies the new sign-in.
 
 ## Deploy with Docker
 
@@ -43,14 +43,23 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** and sign in with your admin email (replace the example email in the command above). The database starts empty; dashboard values always come from stored records. No default admin account or fabricated performance data is included. See [roles, batches, and email-only access](docs/team-batches.md) for setup and the access model.
+Open **http://localhost:5173** and sign in with your admin email and password. The database starts empty; dashboard values always come from stored records. No default admin account or fabricated performance data is included. See [roles and batches](docs/team-batches.md) for setup and the access model.
 
 On macOS/Linux use `.venv/bin/python` instead of `.venv\Scripts\python.exe` and `cp` instead of `Copy-Item`.
+
+## Password rollout for existing accounts
+
+Run the database migrations before opening the updated site. Use the interactive
+`python manage.py changepassword user@example.com` command for each existing
+account that lacks an individual password, including accounts that relied on
+the old admin PIN or shared student password. In Docker, run the command inside
+the API container. Accounts with individual Django passwords can continue to
+use them. Five failed password attempts lock an account for 15 minutes.
 
 ## First classroom workflow
 
 1. Admin adds sales/trainer access under **Team access**. Admin or sales creates courses and batches, assigns their trainers, and enrolls students.
-2. Open **Students ? Add student**, enter their name and personal email, and click **Grant access**. The student signs in by typing that email. No password or email is sent. Email-only access does not verify ownership: anyone who knows an approved email can enter that account.
+2. As Admin or Admission Team, open **Students > Add student**, enter the name, email, and initial password, then click **Grant access**. Share the credentials privately. The student can change the password from their profile.
 3. Upload a PDF, DOCX, TXT, PPTX, Python script (`.py`), or Jupyter notebook (`.ipynb`), or enter notes. Python indentation is preserved; notebooks contribute code, Markdown, and raw cell sources in order, without outputs or attachments. Uploaded code is never executed. Analyze with Groq, review and edit the summary and extracted concepts, then approve them.
 4. Open a batch and create an assignment with up to 10 individual questions, entered manually, uploaded one at a time, or generated with AI. Set its deadline and duration. Each coding question has its own visible input and expected output; written questions use a review rubric.
 5. Review and publish the draft. Current batch members receive access automatically. For older or unbatched work, assign students explicitly.

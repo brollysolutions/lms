@@ -1,10 +1,11 @@
 from django.db import transaction
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from accounts.models import User
 from core.api import IsTrainer
-from core.access import IsStaffRole, visible_courses, visible_students
+from core.access import IsManager, IsStaffRole, visible_courses, visible_students
 from core.models import audit
 from .models import Course, Topic, CourseEnrollment, Batch, BatchMembership
 
@@ -36,6 +37,11 @@ class TopicSerializer(serializers.ModelSerializer):
 class CourseViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffRole]
     serializer_class = CourseSerializer
+
+    def perform_destroy(self, instance):
+        if self.request.user.role == 'trainer':
+            raise PermissionDenied('Trainers cannot delete courses.')
+        instance.delete()
 
     def get_queryset(self):
         qs = visible_courses(self.request.user).prefetch_related('topics', 'enrollments').order_by('-created_at')
@@ -120,6 +126,11 @@ class BatchSerializer(serializers.ModelSerializer):
 class BatchViewSet(viewsets.ModelViewSet):
     permission_classes = [IsStaffRole]
     serializer_class = BatchSerializer
+
+    def get_permissions(self):
+        if self.action == 'create' or (self.action == 'members' and self.request.method == 'POST'):
+            return [IsManager()]
+        return super().get_permissions()
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
 
     def get_queryset(self):

@@ -157,3 +157,31 @@ class TeamBatchTests(TestCase):
         evaluate_response(response)
         self.assertEqual(response.score, 10)
         self.assertTrue(response.execution['samples'][0]['accepted'])
+
+    def test_student_course_outline_uses_enrollment_without_batch(self):
+        other_course = Course.objects.create(trainer=self.other, title='Private course')
+        CourseEnrollment.objects.create(student=self.student, course=self.course)
+        CourseEnrollment.objects.create(student=self.student, course=other_course, is_active=False)
+        self.course.topics.create(title='Course topic')
+        self.as_user(self.student)
+        self.assertEqual(self.api.get('/api/lms/classroom/').data, [])
+        outline = self.api.get('/api/lms/classroom/courses/')
+        self.assertEqual(outline.status_code, 200)
+        self.assertEqual([course['id'] for course in outline.data], [self.course.id])
+        self.assertEqual(outline.data[0]['topics'][0]['title'], 'Course topic')
+
+    def test_admin_settings_and_manager_batch_operations(self):
+        self.as_user(self.trainer)
+        self.assertEqual(self.api.get('/api/settings/').status_code, 403)
+        self.assertEqual(self.api.post('/api/batches/', {}).status_code, 403)
+        self.assertEqual(self.api.post(f'/api/batches/{self.batch.pk}/members/', {
+            'student_ids': [self.student.pk],
+        }).status_code, 403)
+        self.as_user(self.sales)
+        self.assertEqual(self.api.post(f'/api/batches/{self.batch.pk}/members/', {
+            'student_ids': [self.student.pk],
+        }, format='json').status_code, 200)
+        self.as_user(self.admin)
+        settings = self.api.get('/api/settings/')
+        self.assertEqual(settings.status_code, 200)
+        self.assertEqual(settings.data['organization_name'], 'Digital Brolly')

@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from core.access import visible_courses
 from courses.models import Batch
 from .models import DriveSource, Recording, Completion
 from .drive import folder_id, video_id, sync_source
@@ -33,6 +34,26 @@ class ClassroomView(APIView):
                 item['recordings'] = [{'id':r.pk,'title':r.title,'recorded_at':r.recorded_at,'completed':r.completed,'manual':r.manual,'preview_url':f'https://drive.google.com/file/d/{r.file_id}/preview'} for r in recordings]
             result.append(item)
         return Response(result,headers={'Cache-Control':'no-store'})
+
+class ClassroomCoursesView(APIView):
+    def get(self, request):
+        if request.user.role != 'student':
+            raise PermissionDenied()
+        courses = visible_courses(request.user).filter(is_active=True).prefetch_related('topics').order_by('title')
+        return Response([
+            {
+                'id': course.pk,
+                'title': course.title,
+                'description': course.description,
+                'topics': [
+                    {'id': topic.pk, 'title': topic.title, 'description': topic.description,
+                     'learning_objectives': topic.learning_objectives}
+                    for topic in course.topics.all()
+                ],
+            }
+            for course in courses
+        ], headers={'Cache-Control': 'no-store'})
+
 
 class SourceView(APIView):
     def put(self, request, pk):

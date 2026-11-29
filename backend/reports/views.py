@@ -6,8 +6,8 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import User
-from core.api import IsTrainer, AIThrottle
-from core.access import visible_students
+from core.api import AIThrottle
+from core.access import IsTeachingStaff, visible_students
 from core.models import audit, Notification, PlatformSettings
 from assignments.views import accessible_assignments
 from .models import PerformanceReport, BatchReport
@@ -23,7 +23,7 @@ class ReportSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        if self.context['request'].user.role != 'trainer':
+        if self.context['request'].user.role not in ('admin', 'trainer'):
             data['narrative'] = dict(data['narrative'])
             data['narrative'].pop('trainer_feedback', None)
             data['narrative'].pop('recommendations', None)  # Authorized live links come from learning-path endpoint.
@@ -35,14 +35,15 @@ class ReportViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         qs = PerformanceReport.objects.select_related('student').order_by('-created_at')
-        if self.request.user.role == 'trainer':
-            qs = qs.filter(trainer=self.request.user)
+        if self.request.user.role in ('admin', 'trainer'):
+            if self.request.user.role == 'trainer':
+                qs = qs.filter(trainer=self.request.user)
             if self.request.query_params.get('student'):
                 qs = qs.filter(student_id=self.request.query_params['student'])
             return qs
         return qs.filter(student=self.request.user, published_at__isnull=False)
 
-    @action(detail=True, methods=['post'], permission_classes=[IsTrainer])
+    @action(detail=True, methods=['post'], permission_classes=[IsTeachingStaff])
     def publish(self, request, pk=None):
         report = self.get_object()
         if report.published_at is None:
@@ -52,7 +53,7 @@ class ReportViewSet(viewsets.ReadOnlyModelViewSet):
             Notification.objects.create(user=report.student, title='Your learning report is ready', link=f'/reports/{report.pk}')
         return Response(self.get_serializer(report).data)
 
-    @action(detail=True, methods=['post'], permission_classes=[IsTrainer])
+    @action(detail=True, methods=['post'], permission_classes=[IsTeachingStaff])
     def recommendations(self, request, pk=None):
         report = self.get_object()
         if type(request.data.get('enabled')) is not bool:
@@ -67,14 +68,14 @@ class ReportViewSet(viewsets.ReadOnlyModelViewSet):
         narrative = dict(report.narrative)
         narrative.pop('evidence_submission_ids', None)
         narrative.pop('recommendations', None)
-        if request.user.role != 'trainer':
+        if request.user.role not in ('admin', 'trainer'):
             narrative.pop('trainer_feedback', None)
         return FileResponse(render_pdf(f'{report.student.name} - Performance Report', report.metrics, narrative),
                             as_attachment=True, filename=f'skillforge-report-{report.pk}.pdf')
 
 
 class GenerateReportView(APIView):
-    permission_classes = [IsTrainer]
+    permission_classes = [IsTeachingStaff]
     throttle_classes = [AIThrottle]
 
     def post(self, request, student_id):
@@ -90,7 +91,7 @@ class LearningPathView(APIView):
         report = PerformanceReport.objects.filter(student=request.user, published_at__isnull=False).order_by('-created_at').first()
         if not report or not report.recommendations_enabled:
             return Response([])
-        settings, _ = PlatformSettings.objects.get_or_create(trainer=report.trainer)
+        settings = PlatformSettings.for_classroom(report.trainer)
         if not settings.recommendations_enabled:
             return Response([])
         available = accessible_assignments(request.user).filter(status='published')
@@ -101,14 +102,19 @@ class LearningPathView(APIView):
                          for r in report.learning_recommendations.select_related('topic').prefetch_related('assignments')])
 
 
+def visible_batch_reports(user):
+    reports = BatchReport.objects.all()
+    return reports if user.role == 'admin' else reports.filter(trainer=user)
+
+
 class BatchReportView(APIView):
-    permission_classes = [IsTrainer]
+    permission_classes = [IsTeachingStaff]
 
     def get_throttles(self):
         return [AIThrottle()] if self.request.method == 'POST' else super().get_throttles()
 
     def get(self, request):
-        return Response(list(BatchReport.objects.filter(trainer=request.user).order_by('-created_at').values('id','metrics','narrative','created_at')[:20]))
+        return Response(list(visible_batch_reports(request.user).order_by('-created_at').values('id','metrics','narrative','created_at')[:20]))
 
     def post(self, request):
         from analytics.services import analytics
@@ -118,7 +124,8 @@ class BatchReportView(APIView):
         snapshot = analytics(request.user)
         if not snapshot['topic_scores']:
             raise serializers.ValidationError('Evaluate student assessments before analyzing classroom learning gaps.')
-        topics = list(Topic.objects.filter(course__trainer=request.user).values('id','title','learning_objectives'))
+        from core.access import visible_courses
+        topics = list(Topic.objects.filter(course__in=visible_courses(request.user)).values('id','title','learning_objectives'))
         evidence = {key: snapshot[key] for key in ['metrics','topic_scores','difficulty_scores','distribution','trends']}
         evidence['available_topics'] = topics
         narrative = generate_json(request.user, 'gemini', 'batch.report', BatchNarrative,
@@ -133,10 +140,10 @@ class BatchReportView(APIView):
 
 
 class BatchReportDownloadView(APIView):
-    permission_classes = [IsTrainer]
+    permission_classes = [IsTeachingStaff]
 
     def get(self, request, pk):
-        report = get_object_or_404(BatchReport, pk=pk, trainer=request.user)
+        report = get_object_or_404(visible_batch_reports(request.user), pk=pk)
         sections = {key: value for key,value in report.narrative.items() if key != 'priority_topic_ids'}
         return FileResponse(render_pdf('Brolly LMS - Classroom Learning Gaps', report.metrics, sections),
                             as_attachment=True, filename=f'skillforge-batch-report-{pk}.pdf')

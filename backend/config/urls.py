@@ -11,7 +11,7 @@ from code_execution.views import RunCodeView
 from reports.views import ReportViewSet, GenerateReportView, LearningPathView, BatchReportView, BatchReportDownloadView
 from analytics.views import DashboardView, AdminDashboardView, ScopedAnalyticsView, ExportAnalyticsView, LeaderboardView
 from core.views import HealthView, NotificationViewSet, SettingsView
-from lms.views import ClassroomView, SourceView, CompletionView, ManualRecordingView, ManualRecordingDeleteView
+from lms.views import ClassroomCoursesView, ClassroomView, SourceView, CompletionView, ManualRecordingView, ManualRecordingDeleteView
 
 router = DefaultRouter()
 router.register('admin/students', StudentViewSet, basename='students')
@@ -29,6 +29,7 @@ urlpatterns = [
     path('api/lms/batches/<int:pk>/recordings/', ManualRecordingView.as_view()),
     path('api/lms/manual-recordings/<int:pk>/', ManualRecordingDeleteView.as_view()),
     path('api/lms/classroom/', ClassroomView.as_view()),
+    path('api/lms/classroom/courses/', ClassroomCoursesView.as_view()),
     path('api/lms/sources/<int:pk>/', SourceView.as_view()),
     path('api/lms/recordings/<int:pk>/completion/', CompletionView.as_view()),
     path('django-admin/', admin.site.urls),

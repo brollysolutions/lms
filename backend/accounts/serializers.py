@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from django.conf import settings
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.utils import get_md5_hash_password
@@ -11,7 +12,7 @@ class UserSerializer(serializers.ModelSerializer):
     can_change_password = serializers.SerializerMethodField()
 
     def get_can_change_password(self, user):
-        return user.role == 'student' and bool(settings.LMS_STUDENT_DEFAULT_PASSWORD_HASH)
+        return user.has_usable_password()
 
     class Meta:
         model = User
@@ -28,7 +29,20 @@ class AccessRefreshSerializer(TokenRefreshSerializer):
         return super().validate(attrs)
 
 
+class AccountPasswordField(serializers.CharField):
+    def __init__(self, **kwargs):
+        super().__init__(min_length=10, max_length=128, trim_whitespace=False, write_only=True, **kwargs)
+
+    def run_validators(self, value):
+        super().run_validators(value)
+        try:
+            validate_password(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
+
+
 class InviteSerializer(serializers.Serializer):
+    password = AccountPasswordField(required=False)
     name = serializers.CharField(max_length=120)
     email = serializers.EmailField()
 
@@ -45,8 +59,7 @@ class StudentUpdateSerializer(serializers.ModelSerializer):
 
 class EmailLoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    pin = serializers.CharField(required=False, max_length=32, trim_whitespace=False, write_only=True)
-    password = serializers.CharField(required=False, max_length=128, trim_whitespace=False, write_only=True)
+    password = serializers.CharField( max_length=128, trim_whitespace=False, write_only=True)
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -55,9 +68,22 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class StaffSerializer(serializers.ModelSerializer):
+    password = AccountPasswordField(required=False)
+
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop('password', None)
+        if password is not None:
+            instance.set_password(password)
+            instance.failed_login_attempts = 0
+            instance.login_locked_until = None
+        return super().update(instance, validated_data)
+
     class Meta:
         model = User
-        fields = ['id', 'name', 'email', 'role', 'is_active', 'bio', 'created_at']
+        fields = ['id', 'name', 'email', 'role', 'is_active', 'bio', 'created_at', 'password']
         read_only_fields = ['id', 'created_at']
 
     def validate(self, attrs):

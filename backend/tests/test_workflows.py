@@ -67,7 +67,7 @@ class WorkflowTests(TestCase):
     def test_anonymous_and_student_admin_access_denied(self):
         self.assertEqual(self.api.get('/api/courses/').status_code,401)
         self.login_as(self.student)
-        for url in ['/api/courses/','/api/topics/','/api/materials/','/api/admin/students/','/api/settings/']:
+        for url in ['/api/courses/','/api/topics/','/api/materials/','/api/admin/students/','/api/settings/','/api/staff/','/api/batches/']:
             self.assertEqual(self.api.get(url).status_code,403,url)
         self.assertEqual(self.api.post('/api/assignments/',{}).status_code,403)
 
@@ -110,6 +110,8 @@ class WorkflowTests(TestCase):
         self.login_as(self.trainer)
         response=self.api.post('/api/courses/',{'title':'GenAI'})
         self.assertEqual(response.status_code,201)
+        self.assertEqual(self.api.delete(f'/api/courses/{self.course.pk}/').status_code,403)
+        self.login_as(User.objects.create_user('admin@example.com', role='admin'))
         self.assertEqual(self.api.delete(f'/api/courses/{self.course.pk}/').status_code,409)
         self.login_as(self.other_trainer)
         self.assertEqual(self.api.get(f'/api/courses/{self.course.pk}/').status_code,404)

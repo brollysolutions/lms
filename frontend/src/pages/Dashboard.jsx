@@ -21,7 +21,7 @@ export function PerformanceCharts({ data }) {
 }
 
 export default function Dashboard() {
-  const { user } = useAuth(); const trainer = user.role !== 'student'; const manager = ['admin','sales'].includes(user.role);
+  const { user } = useAuth(); const trainer = user.role !== 'student'; const manager = ['admin','sales'].includes(user.role); const admission = user.role==='sales';
   const { data, loading, error, reload } = useApi(trainer ? '/admin/dashboard/' : '/student/dashboard/');
   if (loading) return <Loading/>; if (error) return <ErrorState message={error} retry={reload}/>;
   const m = data.metrics;
@@ -31,7 +31,11 @@ export default function Dashboard() {
   const stats = trainer
     ? [['Students', m.total_students, `${m.active_students} active`], ['Courses', m.total_courses, `${m.total_topics} topics`], ['Average score', average, 'Evaluated results']]
     : [['Average score', average, 'Released results']];
-  const nextSteps = manager ? [
+  const nextSteps = admission ? [
+    { to:'/students', title:'Student accounts', detail:'Create accounts and manage student access.', label:'Manage students' },
+    { to:'/batches', title:'Batch enrollment', detail:'Create batches and enroll students.', label:'Manage batches' },
+    { to:'/courses', title:'Course enrollment', detail:'Grant students access to their courses.', label:'Manage courses' },
+  ] : manager ? [
     { to:'/students', title:'Students', detail:'Approve emails and manage access.', label:'Manage students' },
     { to:'/batches', title:'Batches', detail:'Group a course, a trainer, and students.', label:'Manage batches' },
     { to:'/performance', title:'Performance', detail:'Find students who need support.', label:'View performance' },
@@ -43,9 +47,9 @@ export default function Dashboard() {
     { to:'/learning-path', title:'Learning path', detail:'What to practise next, based on your results.', label:'View learning path' },
   ];
   return <>
-    <PageHeader title={`Welcome back, ${user.name.split(' ')[0]}.`} description={manager ? 'Students, courses, batches, and results across the organisation.' : trainer ? 'Your batches, class recordings, and student performance.' : 'Your classroom, recordings, and learning progress.'}>
+    <PageHeader title={admission?'Admission Team':`Welcome back, ${user.name.split(' ')[0]}.`} description={admission?'Student accounts, courses, and batch enrollment.':manager ? 'Students, courses, batches, and results across the organisation.' : trainer ? 'Your batches, class recordings, and student performance.' : 'Your classroom, recordings, and learning progress.'}>
       <Link className="btn btn-secondary" to="/performance">Performance</Link>
-      {trainer && <Link className="btn btn-primary" to={manager ? '/team' : '/batches'}>{manager ? 'Manage team' : 'My batches'}</Link>}
+      {trainer && <Link className="btn btn-primary" to={admission?'/students':manager ? '/team' : '/batches'}>{admission?'Manage students':manager ? 'Manage team' : 'My batches'}</Link>}
     </PageHeader>
     <div className={trainer ? "stats-grid three" : "stats-grid"}>{stats.map(([label,value,note]) => <section className="stat-card" key={label}><span>{label}</span><strong>{value}</strong><small>{note}</small></section>)}</div>
     <section className="next-steps" aria-labelledby="next-steps-title"><div className="section-heading"><h2 id="next-steps-title">Next up</h2></div>
