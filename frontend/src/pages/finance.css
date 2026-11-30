@@ -1,0 +1,12 @@
+﻿.finance-page { display: grid; gap: 1rem; min-width: 0; }
+.finance-tabs, .finance-catalogue { display: flex; gap: .65rem; flex-wrap: wrap; }
+.finance-panel { display: grid; gap: 1rem; padding: 1.25rem; min-width: 0; }
+.finance-panel h2, .finance-panel h3, .finance-panel p { margin: 0; }
+.finance-form { display: grid; gap: .8rem; max-width: 32rem; justify-items: start; }
+.finance-checkbox { display: flex; align-items: center; gap: .5rem; }
+.finance-checkbox input { width: auto; }
+.finance-row, .finance-order { padding-block: .75rem; border-top: 1px solid var(--border, #d3d8e2); }
+.finance-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: space-between; }
+.finance-order { display: grid; gap: .65rem; }
+.finance-metrics { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 0; }
+.finance-metrics dd { margin: .25rem 0 0; font-size: 1.25rem; font-weight: 700; }

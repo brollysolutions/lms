@@ -1,0 +1,9 @@
+﻿.chat-page, .chat-panel, .chat-compose { display: grid; gap: 1rem; min-width: 0; }
+.chat-page > .field { max-width: 32rem; }
+.chat-panel { padding: 1.25rem; }
+.chat-panel > .btn, .chat-compose > .btn { justify-self: start; }
+.chat-panel h2, .chat-panel p { margin: 0; }
+.chat-messages { display: grid; gap: .75rem; padding: 0; margin: 0; list-style: none; }
+.chat-messages li { border-top: 1px solid var(--border, #d3d8e2); padding-top: .75rem; overflow-wrap: anywhere; }
+.chat-messages li p { white-space: pre-wrap; margin-block: .35rem; }
+.chat-messages time { margin-inline-start: .7rem; font-size: .8rem; }

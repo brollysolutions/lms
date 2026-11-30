@@ -22,3 +22,30 @@ class Completion(models.Model):
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     class Meta:
         constraints = [models.UniqueConstraint(fields=['recording','student'], name='unique_recording_completion')]
+
+class DirectConversation(models.Model):
+    first = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    second = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['first', 'second'], name='unique_direct_chat_pair'),
+            models.CheckConstraint(condition=models.Q(first__lt=models.F('second')), name='ordered_direct_chat_pair'),
+        ]
+
+
+class ChatMessage(models.Model):
+    direct = models.ForeignKey(DirectConversation, null=True, on_delete=models.CASCADE, related_name='messages')
+    batch = models.ForeignKey('courses.Batch', null=True, on_delete=models.CASCADE, related_name='chat_messages')
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    text = models.TextField(blank=True)
+    attachment_name = models.CharField(max_length=255, blank=True)
+    attachment = models.BinaryField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=(models.Q(direct__isnull=False, batch__isnull=True) |
+                       models.Q(direct__isnull=True, batch__isnull=False)),
+            name='chat_message_has_one_destination',
+        )]

@@ -15,6 +15,7 @@ from reports.views import ReportViewSet, GenerateReportView, LearningPathView, B
 from analytics.views import DashboardView, AdminDashboardView, ScopedAnalyticsView, ExportAnalyticsView, LeaderboardView
 from core.views import HealthView, NotificationViewSet, SettingsView
 from lms.views import ClassroomCoursesView, ClassroomView, SourceView, CompletionView, ManualRecordingView, ManualRecordingDeleteView
+from lms.chat import ChatAttachment, ChatDirectory, ChatMessages
 
 router = DefaultRouter()
 router.register('admin/students', StudentViewSet, basename='students')
@@ -29,6 +30,9 @@ router.register('reports', ReportViewSet, basename='reports')
 router.register('notifications', NotificationViewSet, basename='notifications')
 
 urlpatterns = [
+    path('api/chat/', ChatDirectory.as_view()),
+    path('api/chat/<str:kind>/<int:target>/', ChatMessages.as_view()),
+    path('api/chat/<str:kind>/<int:target>/attachments/<int:message>/', ChatAttachment.as_view()),
     path('api/lms/batches/<int:pk>/recordings/', ManualRecordingView.as_view()),
     path('api/lms/manual-recordings/<int:pk>/', ManualRecordingDeleteView.as_view()),
     path('api/lms/classroom/', ClassroomView.as_view()),
