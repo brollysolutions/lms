@@ -27,6 +27,41 @@ class TeamBatchTests(TestCase):
     def as_user(self, user):
         self.api.force_authenticate(user)
 
+    def test_student_import_profile_documents_and_password_setup(self):
+        path = '/api/admin/students/import-csv/'
+        self.as_user(self.student)
+        self.assertEqual(self.api.post(path).status_code, 403)
+        self.as_user(self.sales)
+        csv = SimpleUploadedFile('students.csv', b'name,email,phone,mode,language\nNew student,NEW@test.com,+919876543210,online,te\n')
+        response = self.api.post(path, {'file': csv}, format='multipart')
+        self.assertEqual(response.status_code, 201, response.data)
+        student = User.objects.get(email='new@test.com')
+        self.assertEqual((student.phone, student.mode, student.language), ('+919876543210', 'online', 'te'))
+        self.assertFalse(student.has_usable_password())
+
+        url = f'/api/admin/students/{student.pk}/'
+        payload = {'password': 'Initial-student-password-42'}
+        self.assertEqual(self.api.post(url + 'set-password/', payload, format='json').status_code, 204)
+        self.assertEqual(self.api.post(url + 'set-password/', payload, format='json').status_code, 400)
+        document = self.api.post(url + 'documents/', {'file': SimpleUploadedFile('admission.txt', b'private content')}, format='multipart')
+        self.assertEqual(document.status_code, 201, document.data)
+        document_url = url + f'documents/{document.data["id"]}/'
+        self.assertEqual(b''.join(self.api.get(document_url).streaming_content), b'private content')
+        other_document_url = f'/api/admin/students/{self.student.pk}/documents/{document.data["id"]}/'
+        self.assertEqual(self.api.get(other_document_url).status_code, 404)
+
+        BatchMembership.objects.create(batch=self.batch, student=student)
+        self.as_user(self.trainer)
+        self.assertTrue(self.api.get(url).data['phone'].endswith('3210'))
+        self.assertNotEqual(self.api.get(url).data['phone'], student.phone)
+        self.assertEqual(self.api.get(document_url).status_code, 403)
+        self.assertEqual(self.api.patch(url, {'phone': '12345678'}, format='json').status_code, 400)
+
+        self.as_user(self.sales)
+        invalid = SimpleUploadedFile('students.csv', b'name,email\nValid,valid@test.com\nInvalid,bad-email\n')
+        self.assertEqual(self.api.post(path, {'file': invalid}, format='multipart').status_code, 400)
+        self.assertFalse(User.objects.filter(email='valid@test.com').exists())
+
     def draft(self, **changes):
         payload = {'title':'Double the input', 'course':self.course.pk, 'batch':self.batch.pk,
             'deadline':(timezone.now()+timedelta(days=1)).isoformat(),
@@ -68,6 +103,44 @@ class TeamBatchTests(TestCase):
         self.as_user(self.other)
         self.assertEqual(self.api.get(f'/api/batches/{self.batch.pk}/').status_code, 404)
         self.assertEqual(self.api.get('/api/admin/students/').data['count'], 0)
+
+    def test_mentor_assignments_and_dashboard_are_scoped(self):
+        self.as_user(self.admin)
+        response = self.api.post('/api/staff/', {
+            'name': 'Mentor One', 'email': 'mentor@test.com', 'role': 'mentor',
+            'password': 'A-unique-mentor-password-42',
+        }, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        mentor = User.objects.get(pk=response.data['id'])
+        other_mentor = User.objects.create_user('other-mentor@test.com', role='mentor', name='Other mentor')
+        direct_student = User.objects.create_user('direct@test.com', name='Direct student')
+        BatchMembership.objects.create(batch=self.batch, student=self.student)
+        Batch.objects.create(course=self.course, trainer=self.trainer, title='Unassigned')
+
+        batch_url = f'/api/batches/{self.batch.pk}/'
+        student_url = f'/api/admin/students/{direct_student.pk}/'
+        self.as_user(self.trainer)
+        self.assertEqual(self.api.patch(batch_url, {'mentors': [mentor.pk]}, format='json').status_code, 400)
+
+        self.as_user(self.sales)
+        self.assertEqual(self.api.get('/api/mentors/').status_code, 200)
+        self.assertEqual(self.api.patch(batch_url, {'mentors': [mentor.pk, other_mentor.pk]}, format='json').status_code, 200)
+        self.assertEqual(self.api.patch(student_url, {'mentor': self.trainer.pk}, format='json').status_code, 400)
+        self.assertEqual(self.api.patch(student_url, {'mentor': mentor.pk}, format='json').status_code, 200)
+
+        self.as_user(mentor)
+        dashboard = self.api.get('/api/mentor/dashboard/')
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(dashboard.data['students'], [{'id': direct_student.pk, 'name': direct_student.name}])
+        self.assertEqual([batch['id'] for batch in dashboard.data['batches']], [self.batch.pk])
+        self.assertEqual(dashboard.data['batches'][0]['students'], [{'id': self.student.pk, 'name': self.student.name}])
+        self.assertEqual(self.api.get('/api/admin/students/').status_code, 403)
+        self.assertEqual(self.api.get('/api/submissions/').status_code, 403)
+        self.assertEqual(self.api.get('/api/analytics/overview/').status_code, 403)
+
+        self.as_user(self.student)
+        self.assertEqual(self.api.get('/api/mentor/dashboard/').status_code, 403)
+        self.assertEqual(self.api.get('/api/mentors/').status_code, 403)
 
     @patch('code_execution.service.run_code')
     def test_batch_publish_grade_release_and_scoped_analytics(self, run):

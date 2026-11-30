@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from core.access import IsLearningRole
 from core.api import IsTrainer, AIThrottle, CodeThrottle
 from core.models import audit
 from .models import Submission, QuestionResponse, Evaluation
@@ -12,6 +13,7 @@ from .services import save_answers, finalize, recalculate, check_question
 
 
 class SubmissionViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [IsLearningRole]
     serializer_class = SubmissionSerializer
 
     def get_queryset(self):

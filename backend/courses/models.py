@@ -33,6 +33,7 @@ class CourseEnrollment(Timestamped):
 class Batch(Timestamped):
     course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name='batches')
     trainer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='teaching_batches')
+    mentors = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='mentored_batches')
     title = models.CharField(max_length=180)
     starts_at = models.DateField(null=True, blank=True)
     ends_at = models.DateField(null=True, blank=True)

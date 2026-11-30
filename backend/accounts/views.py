@@ -1,10 +1,17 @@
+import csv
+import io
+
 from django.db import transaction, IntegrityError
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
 from datetime import timedelta
 from django.contrib.auth.hashers import check_password, make_password
 from django.utils import timezone
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import generics, serializers, viewsets
+from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -15,8 +22,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from core.api import AuthThrottle
 from core.access import IsStaffRole, IsManager, visible_students
 from core.models import audit
-from .models import User
-from .serializers import UserSerializer, InviteSerializer, StudentUpdateSerializer, AccessRefreshSerializer, ChangePasswordSerializer
+from .models import StudentDocument, User
+from .serializers import AccountPasswordField, UserSerializer, InviteSerializer, StudentUpdateSerializer, AccessRefreshSerializer, ChangePasswordSerializer
 
 
 class AccessRefreshView(TokenRefreshView):
@@ -139,6 +146,86 @@ class StudentViewSet(viewsets.ModelViewSet):
             student.save(update_fields=['password'])
         audit(self.request.user, 'student.updated', student)
 
+    @action(detail=False, methods=['post'], url_path='import-csv', permission_classes=[IsManager], parser_classes=[MultiPartParser])
+    def import_csv(self, request):
+        upload = request.FILES.get('file')
+        if not upload or upload.size > 1024 * 1024:
+            raise serializers.ValidationError('Upload a CSV file up to 1 MB.')
+        try:
+            reader = csv.DictReader(io.StringIO(upload.read().decode('utf-8-sig'), newline=''), strict=True)
+            headers = reader.fieldnames or []
+            required = {'name', 'email'}
+            allowed = required | {'phone', 'mode', 'language'}
+            if not required.issubset(headers) or not set(headers).issubset(allowed) or len(set(headers)) != len(headers):
+                raise serializers.ValidationError('Use name and email headers with optional phone, mode, and language.')
+            records = []
+            emails = set()
+            for row in reader:
+                if len(records) >= 500:
+                    raise serializers.ValidationError('Import up to 500 students at a time.')
+                if None in row or None in row.values():
+                    raise serializers.ValidationError(f'Row {reader.line_num} does not match the CSV headers.')
+                data = InviteSerializer(data=row)
+                if not data.is_valid():
+                    raise serializers.ValidationError({'row': reader.line_num, 'fields': data.errors})
+                email = data.validated_data['email']
+                if email in emails:
+                    raise serializers.ValidationError(f'Duplicate email on row {reader.line_num}.')
+                emails.add(email)
+                records.append(data.validated_data)
+        except (UnicodeDecodeError, csv.Error) as error:
+            raise serializers.ValidationError('Upload a valid UTF-8 CSV file.') from error
+        if not records:
+            raise serializers.ValidationError('The CSV contains no students.')
+        if User.objects.filter(email__in=emails).exists():
+            raise serializers.ValidationError('One or more email addresses already have an account.')
+        try:
+            with transaction.atomic():
+                for record in records:
+                    student = User.objects.create_user(**record, role='student')
+                    audit(request.user, 'student.imported', student)
+        except IntegrityError as error:
+            raise serializers.ValidationError('One or more email addresses already have an account.') from error
+        return Response({'created': len(records)}, status=201)
+
+    @action(detail=True, methods=['post'], url_path='set-password', permission_classes=[IsManager])
+    @transaction.atomic
+    def set_password(self, request, pk=None):
+        student = self.get_object()
+        if not student.is_active or student.has_usable_password():
+            raise serializers.ValidationError('Initial passwords can only be set for active students without a password.')
+        password = AccountPasswordField().run_validation(request.data.get('password', serializers.empty))
+        previous_password = student.password
+        student.set_password(password)
+        if not User.objects.filter(pk=student.pk, is_active=True, password=previous_password).update(
+            password=student.password, failed_login_attempts=0, login_locked_until=None
+        ):
+            raise serializers.ValidationError('The student account changed. Reload and try again.')
+        audit(request.user, 'student.initial_password_set', student)
+        return Response(status=204)
+
+    @action(detail=True, methods=['get', 'post'], permission_classes=[IsManager], parser_classes=[MultiPartParser])
+    def documents(self, request, pk=None):
+        student = self.get_object()
+        if request.method == 'GET':
+            return Response(list(student.documents.order_by('-created_at').values('id', 'name', 'created_at')))
+        upload = request.FILES.get('file')
+        if not upload or not 0 < upload.size <= 5 * 1024 * 1024 or len(upload.name) > 180:
+            raise serializers.ValidationError('Upload a document up to 5 MB with a filename of up to 180 characters.')
+        with transaction.atomic():
+            document = student.documents.create(name=upload.name, content=upload.read())
+            audit(request.user, 'student.document_added', student, document_id=document.pk)
+        return Response({'id': document.pk, 'name': document.name, 'created_at': document.created_at}, status=201)
+
+    @action(detail=True, methods=['get'], url_path=r'documents/(?P<document_id>[0-9]+)', permission_classes=[IsManager])
+    def document_download(self, request, pk=None, document_id=None):
+        student = self.get_object()
+        document = get_object_or_404(student.documents, pk=document_id)
+        response = FileResponse(io.BytesIO(document.content), filename=document.name, as_attachment=True,
+                                content_type='application/octet-stream')
+        response['Cache-Control'] = 'private, no-store'
+        return response
+
 
 class StaffViewSet(viewsets.ModelViewSet):
     permission_classes = [IsManager]
@@ -149,7 +236,7 @@ class StaffViewSet(viewsets.ModelViewSet):
         return StaffSerializer
 
     def get_queryset(self):
-        roles = ['trainer', 'sales', 'admin'] if self.request.user.role == 'admin' else ['trainer']
+        roles = ['trainer', 'sales', 'admin', 'mentor'] if self.request.user.role == 'admin' else ['trainer']
         return User.objects.filter(role__in=roles).order_by('name', 'id')
 
     def perform_create(self, serializer):
@@ -162,3 +249,36 @@ class StaffViewSet(viewsets.ModelViewSet):
             user.set_unusable_password()
             user.save(update_fields=['password'])
         audit(self.request.user, 'staff.updated', user)
+
+
+class MentorDirectoryView(APIView):
+    permission_classes = [IsManager]
+
+    def get(self, request):
+        mentors = User.objects.filter(role='mentor', is_active=True).order_by('name', 'id')
+        return Response(list(mentors.values('id', 'name')))
+
+
+class MentorDashboardView(APIView):
+    def get(self, request):
+        if request.user.role != 'mentor':
+            return Response({'detail': 'Mentor access required.'}, status=403)
+        mentor = request.user
+        students = mentor.mentees.filter(is_active=True, role='student').order_by('name', 'id')
+        batches = mentor.mentored_batches.filter(is_active=True, course__is_active=True).order_by('title', 'id')
+        return Response({
+            'students': list(students.values('id', 'name')),
+            'batches': [
+                {
+                    'id': batch.pk,
+                    'title': batch.title,
+                    'course': batch.course.title,
+                    'students': [
+                        {'id': member.student_id, 'name': member.student.name}
+                        for member in batch.memberships.all()
+                        if member.is_active and member.student.is_active
+                    ],
+                }
+                for batch in batches.select_related('course').prefetch_related('memberships__student')
+            ],
+        })

@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui';
 import { appPath } from '../utils/paths';
 const trainerLinks = [['/classroom','Class recordings',BookOpen],['/dashboard', 'Overview', LayoutDashboard], ['/batches','My batches',Layers], ['/students','Students',Users], ['/courses','Courses',BookOpen], ['/topics','Topics',Layers], ['/materials','Study materials',FileText], ['/performance','Student performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/leaderboard','Leaderboard',Trophy]];
-const managerLinks = [['/dashboard','Overview',LayoutDashboard],['/team','Team access',Users],['/students','Students',Users],['/courses','Courses',BookOpen],['/batches','Batches',Layers],['/performance','Student performance',BarChart3]];
+const managerLinks = [['/dashboard','Overview',LayoutDashboard],['/team','Team access',Users],['/mentors','Mentor assignments',Users],['/students','Students',Users],['/courses','Courses',BookOpen],['/batches','Batches',Layers],['/performance','Student performance',BarChart3]];
 const studentLinks = [['/classroom','My classroom',BookOpen],['/dashboard','Overview',LayoutDashboard], ['/performance','My performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/learning-path','Learning path',Route], ['/leaderboard','Leaderboard',Trophy]];
 export default function AppLayout() {
   const { user, logout } = useAuth(); const toast = useToast();
@@ -34,12 +34,13 @@ export default function AppLayout() {
   const [dark, setDark] = useState(() => localStorage.getItem('sf-theme') === 'dark');
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const toggleTheme = () => { setDark(!dark); localStorage.setItem('sf-theme', dark ? 'light' : 'dark'); };
-  const links = user.role === 'admin' ? [...managerLinks,['/topics','Topics',Layers],['/materials','Study materials',FileText],['/reports','Reports',FileBarChart2],['/classroom','Class recordings',BookOpen]] : user.role === 'sales' ? managerLinks : user.role === 'trainer' ? trainerLinks : studentLinks;
+  const links = user.role === 'admin' ? [...managerLinks,['/topics','Topics',Layers],['/materials','Study materials',FileText],['/reports','Reports',FileBarChart2],['/classroom','Class recordings',BookOpen]] : user.role === 'sales' ? managerLinks : user.role === 'trainer' ? trainerLinks : user.role === 'mentor' ? [['/dashboard','Overview',LayoutDashboard]] : studentLinks;
   const groups = user.role==='trainer'
     ? [['Workspace',['/dashboard','/batches','/students']],['Teaching',['/courses','/topics','/materials','/classroom']],['Progress',['/performance','/reports','/leaderboard']]]
     : user.role==='student'
     ? [['Workspace',['/dashboard']],['Your learning',['/classroom']],['Your progress',['/performance','/reports','/learning-path','/leaderboard']]]
-    : [['Workspace',['/dashboard']],['People & courses',['/team','/students','/courses','/batches','/topics','/materials']],['Learning outcomes',['/classroom','/performance','/reports']]];
+    : user.role==='mentor' ? [['Workspace',['/dashboard']]]
+    : [['Workspace',['/dashboard']],['People & courses',['/team','/mentors','/students','/courses','/batches','/topics','/materials']],['Learning outcomes',['/classroom','/performance','/reports']]];
   const currentPage=links.find(([path])=>location.pathname===path||(path!=='/dashboard'&&location.pathname.startsWith(path+'/')))?.[1] || ({'/profile':'My profile','/notifications':'Notifications','/settings':'Settings'}[location.pathname]) || 'Workspace';
   return <div className="app-shell"><a href="#main-content" className="skip-link">Skip to content</a>
     {open && <div className="sidebar-overlay" onClick={() => setOpen(false)}/>}

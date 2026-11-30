@@ -21,7 +21,11 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin, Timestamped):
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=120)
-    role = models.CharField(max_length=10, choices=[('admin', 'Admin'), ('sales', 'Sales'), ('trainer', 'Trainer'), ('student', 'Student')], default='student')
+    role = models.CharField(max_length=10, choices=[('admin', 'Admin'), ('sales', 'Sales'), ('trainer', 'Trainer'), ('mentor', 'Mentor'), ('student', 'Student')], default='student')
+    mentor = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='mentees')
+    phone = models.CharField(max_length=24, blank=True)
+    mode = models.CharField(max_length=10, choices=[('online', 'Online'), ('classroom', 'Classroom')], blank=True)
+    language = models.CharField(max_length=10, choices=[('en', 'English'), ('te', 'Telugu')], blank=True)
     trainer = models.ForeignKey('self', null=True, blank=True, on_delete=models.PROTECT, related_name='students')
     failed_login_attempts = models.PositiveSmallIntegerField(default=0)
     login_locked_until = models.DateTimeField(null=True, blank=True)
@@ -42,6 +46,12 @@ class User(AbstractBaseUser, PermissionsMixin, Timestamped):
 
     def __str__(self):
         return self.email
+
+
+class StudentDocument(Timestamped):
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name='documents')
+    name = models.CharField(max_length=180)
+    content = models.BinaryField(editable=False)
 
 
 class Invitation(Timestamped):

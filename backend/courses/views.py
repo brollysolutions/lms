@@ -95,10 +95,16 @@ class BatchSerializer(serializers.ModelSerializer):
     student_count = serializers.SerializerMethodField()
     assignment_count = serializers.IntegerField(source='assignments.count', read_only=True)
     trainer = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role='trainer', is_active=True), required=False)
+    mentors = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role='mentor', is_active=True), many=True, required=False)
 
     class Meta:
         model = Batch
-        fields = ['id', 'title', 'course', 'course_title', 'trainer', 'trainer_name', 'starts_at', 'ends_at', 'is_active', 'student_count', 'assignment_count']
+        fields = ['id', 'title', 'course', 'course_title', 'trainer', 'trainer_name', 'mentors', 'starts_at', 'ends_at', 'is_active', 'student_count', 'assignment_count']
+
+    def validate_mentors(self, value):
+        if self.context['request'].user.role not in ('admin', 'sales'):
+            raise serializers.ValidationError('Only admin and Admission Team can assign mentors.')
+        return value
 
     def get_student_count(self, obj):
         return obj.memberships.filter(is_active=True).count()
@@ -133,8 +139,19 @@ class BatchViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
 
+    @transaction.atomic
+    def perform_create(self, serializer):
+        serializer.save()
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        assigning_mentors = 'mentors' in serializer.validated_data
+        batch = serializer.save()
+        if assigning_mentors:
+            audit(self.request.user, 'batch.mentors_updated', batch)
+
     def get_queryset(self):
-        qs = Batch.objects.select_related('course', 'trainer').prefetch_related('memberships', 'assignments')
+        qs = Batch.objects.select_related('course', 'trainer').prefetch_related('memberships', 'assignments', 'mentors')
         if self.request.user.role == 'trainer':
             qs = qs.filter(trainer=self.request.user)
         if self.request.query_params.get('course'):

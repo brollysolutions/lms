@@ -52,10 +52,10 @@ export async function download(path, name) {
   const anchor = document.createElement('a'); anchor.href = url; anchor.download = name; anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export async function allPages(path) {
+export async function allPages(path, { signal } = {}) {
   let page = 1; let records = []; let next = true;
   while (next && page <= 50) {
-    const { data } = await api.get(path, { params: { page, page_size: 100 } });
+    const { data } = await api.get(path, { signal, params: { page, page_size: 100 } });
     records = records.concat(data.results ?? data); next = !!data.next; page++;
   }
   return records;

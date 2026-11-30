@@ -4,6 +4,7 @@ import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { useAuth } from '../context/AuthContext';
 import { useApi } from '../hooks/useApi';
 import { PageHeader, Loading, ErrorState, Empty } from '../components/ui';
+import { MentorDashboard } from './Mentors';
 
 const axisTick = { fontSize: 12, fill: 'var(--muted)' };
 
@@ -21,6 +22,11 @@ export function PerformanceCharts({ data }) {
 }
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  return user.role === 'mentor' ? <MentorDashboard/> : <LearningDashboard/>;
+}
+
+function LearningDashboard() {
   const { user } = useAuth(); const trainer = user.role !== 'student'; const manager = ['admin','sales'].includes(user.role); const admission = user.role==='sales';
   const { data, loading, error, reload } = useApi(trainer ? '/admin/dashboard/' : '/student/dashboard/');
   if (loading) return <Loading/>; if (error) return <ErrorState message={error} retry={reload}/>;

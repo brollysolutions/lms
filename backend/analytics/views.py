@@ -12,7 +12,7 @@ from courses.models import Course
 from assignments.models import Assignment
 from submissions.models import Submission
 from core.api import IsTrainer
-from core.access import IsStaffRole, visible_students, visible_courses
+from core.access import IsLearningRole, IsStaffRole, visible_students, visible_courses
 from core.models import PlatformSettings
 from .services import analytics
 
@@ -28,6 +28,8 @@ class AnalyticsFilter(serializers.Serializer):
 
 
 class DashboardView(APIView):
+    permission_classes = [IsLearningRole]
+
     def get(self, request):
         filters = AnalyticsFilter(data=request.query_params)
         filters.is_valid(raise_exception=True)

@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.core.validators import RegexValidator
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -41,20 +42,50 @@ class AccountPasswordField(serializers.CharField):
             raise serializers.ValidationError(error.messages) from error
 
 
+def phone_field():
+    return serializers.CharField(max_length=24, required=False, allow_blank=True, validators=[
+        RegexValidator(r'^\+?[0-9][0-9 ()-]{5,23}$', 'Enter a valid phone number.'),
+    ])
+
+
 class InviteSerializer(serializers.Serializer):
     password = AccountPasswordField(required=False)
     name = serializers.CharField(max_length=120)
     email = serializers.EmailField()
+    phone = phone_field()
+    mode = serializers.ChoiceField(choices=User._meta.get_field('mode').choices, required=False, allow_blank=True)
+    language = serializers.ChoiceField(choices=User._meta.get_field('language').choices, required=False, allow_blank=True)
 
     def validate_email(self, value):
         return value.strip().lower()
 
 
 class StudentUpdateSerializer(serializers.ModelSerializer):
+    phone = phone_field()
+    has_password = serializers.BooleanField(source='has_usable_password', read_only=True)
+    mentor = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role='mentor', is_active=True), allow_null=True, required=False)
+    mentor_name = serializers.CharField(source='mentor.name', read_only=True, default=None)
+
+    def validate_mentor(self, value):
+        if self.context['request'].user.role not in ('admin', 'sales'):
+            raise serializers.ValidationError('Only admin and Admission Team can assign mentors.')
+        return value
+
     class Meta:
         model = User
-        fields = ['id', 'email', 'name', 'is_active', 'bio', 'created_at']
+        fields = ['id', 'email', 'name', 'is_active', 'bio', 'created_at', 'mentor', 'mentor_name', 'phone', 'mode', 'language', 'has_password']
         read_only_fields = ['id', 'email', 'created_at']
+
+    def validate(self, attrs):
+        if {'phone', 'mode', 'language'} & attrs.keys() and self.context['request'].user.role not in ('admin', 'sales'):
+            raise serializers.ValidationError('Only admin and Admission Team can edit these profile fields.')
+        return attrs
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if self.context['request'].user.role == 'trainer' and data['phone']:
+            data['phone'] = '••••' + ''.join(character for character in data['phone'] if character.isdigit())[-4:]
+        return data
 
 
 class EmailLoginSerializer(serializers.Serializer):
@@ -89,9 +120,9 @@ class StaffSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         actor = self.context['request'].user
         role = attrs.get('role', getattr(self.instance, 'role', 'trainer'))
-        if role not in (['trainer', 'sales'] if actor.role == 'admin' else ['trainer']):
+        if role not in (['trainer', 'sales', 'mentor'] if actor.role == 'admin' else ['trainer']):
             if not (self.instance and self.instance.pk == actor.pk and role == 'admin' and attrs.get('is_active', True)):
-                raise serializers.ValidationError('Only the admin can manage sales access. The single admin cannot be disabled or created here.')
+                raise serializers.ValidationError('Only the admin can manage Admission Team and mentor accounts.')
         if self.instance and role != self.instance.role:
             raise serializers.ValidationError('Staff roles cannot be changed.')
         if self.instance and attrs.get('email', self.instance.email).strip().lower() != self.instance.email:

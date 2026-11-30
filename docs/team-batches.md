@@ -8,6 +8,7 @@ This update adds one admin, sales staff, trainers, and students. Existing traine
 - **Admission Team (Sales):** creates trainer and student access, assigns courses and batches, and views staff details and performance. Sales cannot create admins/sales users, generate or publish assignments, or edit marks.
 - **Trainer:** manages their assigned batches, creates/uploads or generates assignments, grades work, and releases results. A student can attend batches taught by different trainers. Each trainer sees only their own assessment results.
 - **Student:** sees assigned work and their own released results.
+- **Mentor:** sees assigned students and active batch rosters. Admin creates mentor accounts in **Team access**. Admin and Admission Team use **Mentor assignments** to assign one mentor to a student or multiple mentors to a batch.
 
 Login requires an email and individual password for every role. Addresses are normalized to lowercase. Five failed password attempts lock the account for 15 minutes. Deactivation revokes sessions and clears the password. After reactivating an account, set a new password with Django's interactive `changepassword` command.
 

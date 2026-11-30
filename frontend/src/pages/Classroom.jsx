@@ -21,6 +21,7 @@ export default function Classroom() {
   useEffect(()=>{let alive=true;const refresh=()=>load().catch(e=>{if(alive)setError(errorText(e));});refresh();const timer=setInterval(refresh,60000);return()=>{alive=false;clearInterval(timer);};},[]);
   const batch=batches.find(b=>String(b.id)===batchId);
   const current=batch?.recordings.find(r=>r.id===videoId)??batch?.recordings[0];
+  const driveUrl=current?.preview_url.replace(/\/preview$/, '/view');
   useEffect(()=>{setFolder(batch?.folder_id??'');setVideoId(null);setVideoLink('');setVideoTitle('');},[batchId,batch?.folder_id]);
   async function action(fn,message){setBusy(true);setError('');setNotice('');try{await fn();await load();setNotice(message);}catch(e){setError(errorText(e));try{await load();}catch{}}finally{setBusy(false);}}
   const completed=batch?.recordings.filter(r=>r.completed).length??0;
@@ -50,7 +51,10 @@ export default function Classroom() {
       <p>{batch.course} &mdash; {batch.title} &mdash; {batch.recordings.length} {batch.recordings.length===1?'recording':'recordings'}</p>
       {!manage&&<div><label htmlFor="recording-progress">{completed} of {batch.recordings.length} recordings completed</label><progress id="recording-progress" max={Math.max(1,batch.recordings.length)} value={completed}/><small>Completion is self-reported.</small></div>}
       {current?<div className="lms-grid">
-        <div className="lms-panel"><h2>{current.title}</h2><iframe key={current.id} src={current.preview_url} title={current.title} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer"/><p>Sign in to the authorized Google account if Drive requests access. Newly uploaded recordings may need processing time.</p>{manage&&current.manual&&<button disabled={busy} onClick={()=>{if(window.confirm('Remove this manual recording from LMS?'))action(()=>api.delete(`/lms/manual-recordings/${current.id}/`),'Recording removed.');}}>Remove manual recording</button>}{!manage&&<button disabled={busy} onClick={()=>action(()=>api.post(`/lms/recordings/${current.id}/completion/`,{completed:!current.completed}),current.completed?'Marked incomplete.':'Marked completed.')}>{current.completed?'Mark incomplete':'Mark as completed'}</button>}</div>
+        <div className="lms-panel"><h2>{current.title}</h2><iframe key={current.id} src={current.preview_url} title={current.title} allow="autoplay; fullscreen" allowFullScreen referrerPolicy="no-referrer"/>
+          {manage ? <p>Use a Google account that has access to this recording.</p> : <p>Sign in to Google Drive with your LMS email, <strong>{user.email}</strong>. Your instructor must share the recording with that email.</p>}
+          <a href={driveUrl} target="_blank" rel="noreferrer">Open in Google Drive (new tab)</a>
+          {manage&&current.manual&&<button disabled={busy} onClick={()=>{if(window.confirm('Remove this manual recording from LMS?'))action(()=>api.delete(`/lms/manual-recordings/${current.id}/`),'Recording removed.');}}>Remove manual recording</button>}{!manage&&<button disabled={busy} onClick={()=>action(()=>api.post(`/lms/recordings/${current.id}/completion/`,{completed:!current.completed}),current.completed?'Marked incomplete.':'Marked completed.')}>{current.completed?'Mark incomplete':'Mark as completed'}</button>}</div>
         <div className="lms-list">{batch.recordings.map(r=><button type="button" key={r.id} aria-pressed={r.id===current.id} onClick={()=>setVideoId(r.id)}>{r.completed?'✓ ':''}{r.title}<small>{manage?(r.manual?'Manual link · ':'Folder sync · '):null}{r.recorded_at?new Date(r.recorded_at).toLocaleDateString():''}</small></button>)}</div>
       </div>:<p>No recordings available for this batch yet.</p>}
     </section>}
