@@ -14,15 +14,15 @@ test('public landing and FAQ work without JavaScript, and workspace routes disco
   try {
     const page = await context.newPage();
     await page.goto(baseURL);
-    await expect(page.locator('h1')).toHaveText('Smarter Learning Management for Training Institutes');
+    await expect(page.locator('h1')).toHaveText(/Your Classroom\.\s*Your Learning\.\s*Your Future\./);
     await expect(page.getByRole('img', { name: /Illustrated Brolly LMS dashboard/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Login to Brolly LMS' })).toHaveAttribute('href', '/login');
-    await expect(page.locator('#faqs h3')).toHaveCount(6);
-    await expect(page.locator('#faqs details, #faqs summary')).toHaveCount(0);
-    await expect(page.getByText(/sync worker periodically imports/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Continue Learning' })).toHaveAttribute('href', '/login');
+    await expect(page.locator('[data-faq-toggle]')).toHaveCount(10);
+    await expect(page.locator('[data-tab-panel]')).toHaveCount(6);
+    await expect(page.getByText(/Class recordings shared with your batch are available/)).toBeVisible();
     const source = await (await request.get('/dashboard')).text();
     expect(source).toContain('<meta name="robots" content="noindex, nofollow">');
-    expect(source).not.toContain('Smarter Learning Management');
+    expect(source).not.toContain('Your Classroom.');
   } finally {
     await context.close();
   }

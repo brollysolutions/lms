@@ -3,128 +3,941 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#111111">
   <title>%LANDING_TITLE%</title>
   <meta name="description" content="%LANDING_DESCRIPTION%">
   <link rel="canonical" href="%LANDING_URL%">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Brolly LMS">
+  <meta property="og:site_name" content="Digital Brolly">
   <meta property="og:title" content="%LANDING_TITLE%">
   <meta property="og:description" content="%LANDING_DESCRIPTION%">
   <meta property="og:url" content="%LANDING_URL%">
   <meta property="og:image" content="%LANDING_IMAGE%">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Brolly LMS — Smarter learning management for training institutes">
+  <meta property="og:image:alt" content="Digital Brolly LMS — Student Learning Portal">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="%LANDING_TITLE%">
   <meta name="twitter:description" content="%LANDING_DESCRIPTION%">
   <meta name="twitter:image" content="%LANDING_IMAGE%">
-  <meta name="twitter:image:alt" content="Brolly LMS — Smarter learning management for training institutes">
+  <meta name="twitter:image:alt" content="Digital Brolly LMS — Student Learning Portal">
   <link rel="icon" type="image/svg+xml" href="%BASE_URL%brand/favicon.svg">
   <link rel="stylesheet" href="/src/fonts.css">
   <link rel="stylesheet" href="/src/landing.css">
   <script type="application/ld+json">%LANDING_SCHEMA%</script>
 </head>
 <body>
-  <a class="site-skip" href="#main">Skip to content</a>
-  <header id="home" class="site-header">
-    <div class="site-width site-nav">
-      <a class="site-brand" href="%BASE_URL%"><img src="%BASE_URL%brand/brolly-icon.svg" width="36" height="36" alt="">Brolly LMS</a>
-      <nav aria-label="Main navigation"><a href="#home">Home</a><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#about">About</a><a href="#faqs">FAQs</a></nav>
-      <a class="site-button site-button-dark" href="%BASE_URL%login">Login <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+<a class="site-skip" href="#main">Skip to content</a>
+<header style="position:sticky;top:0;z-index:50;transition:background .35s ease,padding .35s ease,box-shadow .35s ease;background:transparent;box-shadow:none;padding:22px 0" data-nav="">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px);display:flex;align-items:center;gap:28px">
+    <a href="%BASE_URL%" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:#FFFFFF">
+      <img src="%BASE_URL%brand/brolly-logo.png" alt="Digital Brolly" style="height:40px;width:auto;display:block" width="300" height="207">
+      <span style="display:flex;flex-direction:column;border-left:1px solid rgba(255,255,255,.2);padding-left:14px">
+        <span style="font:600 13px/1.2 Poppins,sans-serif">Student Learning</span>
+        <span style="font:600 13px/1.2 Poppins,sans-serif;color:#FFD500">Portal</span>
+      </span>
+    </a>
+    <nav data-navlinks="" style="display:flex;gap:26px;margin-left:auto;font:500 14px/1 Poppins,sans-serif" aria-label="Main navigation">
+      <a href="#top" style="color:rgba(255,255,255,.82);text-decoration:none" class="hv1">Home</a>
+      <a href="#about" style="color:rgba(255,255,255,.82);text-decoration:none" class="hv1">About LMS</a>
+      <a href="#features" style="color:rgba(255,255,255,.82);text-decoration:none" class="hv1">Learning Features</a>
+      <a href="#journey" style="color:rgba(255,255,255,.82);text-decoration:none" class="hv1">Learning Journey</a>
+      <a href="#help" style="color:rgba(255,255,255,.82);text-decoration:none" class="hv1">Help &amp; Support</a>
+    </nav>
+    <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+      <a href="%BASE_URL%login" data-magnetic="" style="background:#FFD500;color:#111111;text-decoration:none;padding:12px 24px;border-radius:999px;font:700 14px/1 Poppins,sans-serif;white-space:nowrap;display:inline-block" class="hv2">Login</a>
+      <button type="button" data-burger="" data-menu-toggle="" aria-label="Menu" aria-expanded="false" style="width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#FFFFFF;place-items:center;cursor:pointer;font-size:18px">☰</button>
     </div>
-  </header>
-  <main id="main">
-    <section class="site-hero site-width" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="hero-label"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg> AI-Powered Learning Management System</p>
-        <h1 id="hero-title">Smarter Learning Management for <span>Training Institutes</span></h1>
-        <p class="hero-subtitle">One Platform. Endless Learning.</p>
-        <p class="hero-description">Manage students, trainers, courses, class recordings, assessments and learning progress with Brolly LMS — a unified learning management platform.</p>
-        <div class="site-actions">
-          <a class="site-button site-button-yellow" href="%BASE_URL%login">Login to Brolly LMS <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
-          <a class="site-button site-button-outline" href="#features">Explore Features</a>
+  </div>
+    <nav style="margin:12px clamp(20px,5vw,64px) 0;padding:12px;border-radius:18px;background:#1C1C1C;display:none;flex-direction:column" data-menu="" aria-label="Mobile navigation">
+        <a href="#top" data-menu-close="" style="padding:14px 12px;color:#FFFFFF;text-decoration:none;font:500 16px/1 Poppins,sans-serif;border-radius:10px" class="hv3">Home</a>
+        <a href="#about" data-menu-close="" style="padding:14px 12px;color:#FFFFFF;text-decoration:none;font:500 16px/1 Poppins,sans-serif;border-radius:10px" class="hv3">About LMS</a>
+        <a href="#features" data-menu-close="" style="padding:14px 12px;color:#FFFFFF;text-decoration:none;font:500 16px/1 Poppins,sans-serif;border-radius:10px" class="hv3">Learning Features</a>
+        <a href="#journey" data-menu-close="" style="padding:14px 12px;color:#FFFFFF;text-decoration:none;font:500 16px/1 Poppins,sans-serif;border-radius:10px" class="hv3">Learning Journey</a>
+        <a href="#help" data-menu-close="" style="padding:14px 12px;color:#FFFFFF;text-decoration:none;font:500 16px/1 Poppins,sans-serif;border-radius:10px" class="hv3">Help &amp; Support</a>
+    </nav>
+</header><main id="main">
+<section id="top" data-hero="" style="background:#111111;margin-top:-84px;padding:168px 0 120px;position:relative;overflow:hidden;color:#FFFFFF">
+  <div style="position:absolute;inset:0;background:radial-gradient(55% 50% at 78% 35%,rgba(255,213,0,.13),transparent 70%);pointer-events:none"></div>
+  <div style="position:relative;max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:64px;align-items:center">
+    <div>
+      <p data-reveal="0" style="display:inline-flex;align-items:center;gap:10px;margin:0;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,213,0,.4);font:600 11.5px/1 Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#FFD500"><span style="width:7px;height:7px;border-radius:50%;background:#FFD500"></span>Exclusively for Digital Brolly students</p>
+      <h1 data-reveal="1" style="font:800 clamp(46px,6.4vw,88px)/1.0 Poppins,sans-serif;letter-spacing:-0.045em;margin:30px 0 0">
+        <span style="display:block">Your Classroom.</span>
+        <span style="display:block">Your Learning.</span>
+        <span style="display:block;color:#FFD500">Your Future.</span>
+      </h1>
+      <p data-reveal="2" style="font-size:18px;line-height:1.65;color:rgba(255,255,255,.78);max-width:48ch;margin:28px 0 0">Everything you need to learn, practise, master new skills and move confidently towards your career — in one place.</p>
+      <div data-reveal="3" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:40px">
+        <a href="%BASE_URL%login" data-magnetic="" style="display:inline-flex;align-items:center;gap:10px;background:#FFD500;color:#111111;text-decoration:none;padding:18px 30px;border-radius:999px;font:700 16px/1 Poppins,sans-serif" class="hv2">Continue Learning <span style="font-size:18px">→</span></a>
+        <a href="#portal" data-magnetic="" style="display:inline-flex;align-items:center;color:#FFFFFF;text-decoration:none;padding:17px 29px;border-radius:999px;border:1px solid rgba(255,255,255,.3);font:600 16px/1 Poppins,sans-serif" class="hv4">Explore Portal</a>
+      </div>
+    </div>
+    <div style="perspective:1400px;position:relative" data-reveal="2">
+      <div data-ref="tilt" style="transform-style:preserve-3d;transition:transform .25s ease-out;position:relative">
+        <div style="background:#FFFFFF;border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08);color:#111111">
+          <div style="display:flex;align-items:center;gap:8px;padding:12px 16px;background:#F5F5F5;border-bottom:1px solid #EBEBEB">
+            <span style="width:9px;height:9px;border-radius:50%;background:#DADADA"></span><span style="width:9px;height:9px;border-radius:50%;background:#DADADA"></span><span style="width:9px;height:9px;border-radius:50%;background:#DADADA"></span>
+            <span style="margin-left:12px;font-size:11px;color:rgba(17,17,17,.55);background:#FFFFFF;border-radius:6px;padding:4px 10px;border:1px solid #EBEBEB">student.digitalbrolly.com</span>
+            <span style="margin-left:auto;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:rgba(17,17,17,.5)">Demo data</span>
+          </div>
+          <div style="display:grid;grid-template-columns:auto 1fr;min-height:370px">
+            <div data-mock-side="" style="width:150px;background:#111111;padding:18px 12px;display:flex;flex-direction:column;gap:4px">
+                <div style="padding:9px 10px;border-radius:9px;font-size:12px;font-weight:500;color:#111111;background:#FFD500">Dashboard</div>
+                <div style="padding:9px 10px;border-radius:9px;font-size:12px;font-weight:500;color:rgba(255,255,255,.72);background:transparent">My Courses</div>
+                <div style="padding:9px 10px;border-radius:9px;font-size:12px;font-weight:500;color:rgba(255,255,255,.72);background:transparent">Recordings</div>
+                <div style="padding:9px 10px;border-radius:9px;font-size:12px;font-weight:500;color:rgba(255,255,255,.72);background:transparent">Materials</div>
+                <div style="padding:9px 10px;border-radius:9px;font-size:12px;font-weight:500;color:rgba(255,255,255,.72);background:transparent">Assignments</div>
+                <div style="padding:9px 10px;border-radius:9px;font-size:12px;font-weight:500;color:rgba(255,255,255,.72);background:transparent">Progress</div>
+            </div>
+            <div style="padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                <div>
+                  <p style="margin:0;font:700 17px/1.2 Poppins,sans-serif;letter-spacing:-0.02em">Welcome back, Student</p>
+                  <p style="margin:3px 0 0;font-size:11.5px;color:rgba(17,17,17,.6)">Pick up where you left off.</p>
+                </div>
+                <span style="position:relative;width:34px;height:34px;border-radius:50%;background:#F5F5F5;display:grid;place-items:center;font-size:14px">🔔<span style="position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:#FFD500;border:2px solid #F5F5F5"></span></span>
+              </div>
+              <div style="border-radius:14px;padding:14px;background:#111111;color:#FFFFFF;display:flex;flex-direction:column;gap:10px">
+                <span style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#FFD500">Continue learning</span>
+                <span style="font:600 14px/1.3 Poppins,sans-serif">Google Ads · Session 14 recording</span>
+                <span style="height:6px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden"><span data-bar="68%" style="display:block;height:100%;width:0%;border-radius:9px;background:#FFD500;transition:width 1.4s cubic-bezier(.2,.7,.2,1)"></span></span>
+                <span style="font-size:11px;color:rgba(255,255,255,.65)">Course progress · 68%</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+                  <div style="border:1px solid #EBEBEB;border-radius:12px;padding:11px">
+                    <p style="margin:0;font-size:10px;color:rgba(17,17,17,.6)">Courses</p>
+                    <p style="margin:5px 0 0;font:800 20px/1 Poppins,sans-serif">2</p>
+                  </div>
+                  <div style="border:1px solid #EBEBEB;border-radius:12px;padding:11px">
+                    <p style="margin:0;font-size:10px;color:rgba(17,17,17,.6)">Recordings</p>
+                    <p style="margin:5px 0 0;font:800 20px/1 Poppins,sans-serif">48</p>
+                  </div>
+                  <div style="border:1px solid #EBEBEB;border-radius:12px;padding:11px">
+                    <p style="margin:0;font-size:10px;color:rgba(17,17,17,.6)">Due soon</p>
+                    <p style="margin:5px 0 0;font:800 20px/1 Poppins,sans-serif">3</p>
+                  </div>
+              </div>
+              <div style="border:1px solid #EBEBEB;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px">
+                <p style="margin:0;font:600 12px/1 Poppins,sans-serif">Upcoming</p>
+                  <div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px"><span>Live class · SEO</span><span style="color:rgba(17,17,17,.55);white-space:nowrap">Tomorrow</span></div>
+                  <div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px"><span>Assignment · Meta Ads</span><span style="color:rgba(17,17,17,.55);white-space:nowrap">Friday</span></div>
+                  <div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px"><span>Module 6 quiz</span><span style="color:rgba(17,17,17,.55);white-space:nowrap">Next week</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-float="0" data-hide-sm="" style="position:absolute;left:-40px;bottom:70px;background:rgba(28,28,28,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,213,0,.3);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 20px 40px -10px rgba(0,0,0,.6);transform:translateZ(60px)">
+          <span style="width:30px;height:30px;border-radius:9px;background:#FFD500;display:grid;place-items:center;color:#111111;font-size:12px">▶</span>
+          <span><span style="display:block;font:600 12px/1.2 Poppins,sans-serif;color:#FFFFFF">New recording available</span><span style="display:block;font-size:10.5px;color:rgba(255,255,255,.65);margin-top:3px">SEO · Session 9</span></span>
+        </div>
+        <div data-float="1" data-hide-sm="" style="position:absolute;right:-30px;top:96px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #EBEBEB;border-radius:14px;padding:12px 14px;box-shadow:0 20px 40px -12px rgba(0,0,0,.5);transform:translateZ(80px);color:#111111">
+          <span style="display:block;font:600 12px/1.2 Poppins,sans-serif">Assignment due Friday</span>
+          <span style="display:block;font-size:10.5px;color:rgba(17,17,17,.6);margin-top:3px">Meta Ads campaign brief</span>
+        </div>
+        <div data-float="2" data-hide-sm="" style="position:absolute;right:36px;bottom:-20px;background:#FFD500;border-radius:999px;padding:10px 16px;font:700 12px/1 Poppins,sans-serif;color:#111111;box-shadow:0 16px 30px -10px rgba(0,0,0,.6);transform:translateZ(40px)">+ Study material added</div>
+      </div>
+    </div>
+  </div>
+</section>
+<section style="background:#FFD500;padding:56px 0;overflow:hidden">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:28px;align-items:center">
+      <div data-reveal="0" data-stage="" style="display:flex;align-items:center;gap:16px;transition:transform .3s" class="hv5">
+        <span style="width:56px;height:56px;border-radius:16px;background:#111111;display:grid;place-items:center;flex-shrink:0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg></span>
+        <span><span style="display:block;font:800 26px/1 Poppins,sans-serif;letter-spacing:.02em">LEARN</span><span style="display:block;font-size:13.5px;margin-top:6px">Understand the concepts</span></span>
+      </div>
+      <div data-reveal="1" data-stage="" style="display:flex;align-items:center;gap:16px;transition:transform .3s" class="hv5">
+        <span style="width:56px;height:56px;border-radius:16px;background:#111111;display:grid;place-items:center;flex-shrink:0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg></span>
+        <span><span style="display:block;font:800 26px/1 Poppins,sans-serif;letter-spacing:.02em">PRACTISE</span><span style="display:block;font-size:13.5px;margin-top:6px">Apply what you learn</span></span>
+      </div>
+      <div data-reveal="2" data-stage="" style="display:flex;align-items:center;gap:16px;transition:transform .3s" class="hv5">
+        <span style="width:56px;height:56px;border-radius:16px;background:#111111;display:grid;place-items:center;flex-shrink:0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg></span>
+        <span><span style="display:block;font:800 26px/1 Poppins,sans-serif;letter-spacing:.02em">MASTER</span><span style="display:block;font-size:13.5px;margin-top:6px">Build real confidence</span></span>
+      </div>
+      <div data-reveal="3" data-stage="" style="display:flex;align-items:center;gap:16px;transition:transform .3s" class="hv5">
+        <span style="width:56px;height:56px;border-radius:16px;background:#111111;display:grid;place-items:center;flex-shrink:0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFD500" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg></span>
+        <span><span style="display:block;font:800 26px/1 Poppins,sans-serif;letter-spacing:.02em">GROW</span><span style="display:block;font-size:13.5px;margin-top:6px">Move towards your career</span></span>
+      </div>
+    </div>
+    <p data-reveal="2" style="margin:40px 0 0;padding-top:28px;border-top:1.5px solid rgba(17,17,17,.18);font:500 clamp(17px,1.6vw,21px)/1.5 Poppins,sans-serif;max-width:62ch">Education is more than attending classes. Real knowledge comes from learning continuously and putting it into practice — the portal is built to help you do both.</p>
+  </div>
+</section>
+<section id="about" style="padding:128px 0">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:56px 80px;align-items:center">
+    <div>
+      <p data-reveal="0" style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A6300">About the LMS</p>
+      <h2 data-reveal="1" style="font:800 clamp(34px,4.4vw,56px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0">Your Digital Classroom, <span style="background:linear-gradient(transparent 62%,#FFD500 62%)">Beyond the Classroom.</span></h2>
+      <p data-reveal="2" style="font-size:17px;line-height:1.7;color:rgba(17,17,17,.72);margin:24px 0 0;max-width:52ch">The Digital Brolly LMS is an exclusive learning platform for our students. It keeps your courses, class recordings, study materials and assignments together, so the learning you start in class can continue whenever and wherever you need it.</p>
+      <div data-reveal="3" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:28px">
+          <span style="font:500 13.5px/1 Poppins,sans-serif;padding:11px 16px;border-radius:999px;background:#F5F5F5;border:1px solid #EBEBEB">Learn anytime</span>
+          <span style="font:500 13.5px/1 Poppins,sans-serif;padding:11px 16px;border-radius:999px;background:#F5F5F5;border:1px solid #EBEBEB">Revise with recordings</span>
+          <span style="font:500 13.5px/1 Poppins,sans-serif;padding:11px 16px;border-radius:999px;background:#F5F5F5;border:1px solid #EBEBEB">Continuous practice</span>
+          <span style="font:500 13.5px/1 Poppins,sans-serif;padding:11px 16px;border-radius:999px;background:#F5F5F5;border:1px solid #EBEBEB">Organised resources</span>
+          <span style="font:500 13.5px/1 Poppins,sans-serif;padding:11px 16px;border-radius:999px;background:#F5F5F5;border:1px solid #EBEBEB">Structured learning</span>
+          <span style="font:500 13.5px/1 Poppins,sans-serif;padding:11px 16px;border-radius:999px;background:#F5F5F5;border:1px solid #EBEBEB">Career-focused skills</span>
+      </div>
+    </div>
+    <div data-reveal="2" style="position:relative">
+      <div style="position:absolute;inset:-18px -18px 18px 18px;border-radius:28px;background:#FFF9D7;border:1.5px solid #FFD500"></div>
+      <div style="position:relative;border-radius:22px;overflow:hidden;background:#F5F5F5;box-shadow:0 30px 60px -30px rgba(0,0,0,.35)">
+        <img src="%BASE_URL%brand/dashboard-preview.svg" alt="Illustrated Brolly LMS dashboard with navigation, course summaries and progress panels" width="720" height="510" loading="lazy" style="display:block;width:100%;height:auto">
+      </div>
+    </div>
+  </div>
+</section>
+<section style="padding:112px 0;background:#F5F5F5">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)">
+    <div data-reveal="0" style="max-width:760px">
+      <p style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A6300">Why use the portal</p>
+      <h2 style="font:800 clamp(34px,4.4vw,56px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0">Learning Doesn't End When the Class Ends.</h2>
+    </div>
+    <div style="margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px">
+        <div data-reveal="1" style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid #EBEBEB;transition:border-color .3s,transform .3s" class="hv6">
+          <span style="font:800 13px/1 Poppins,sans-serif;color:#111111;background:#FFD500;align-self:flex-start;padding:7px 10px;border-radius:8px">01</span>
+          <h3 style="margin:6px 0 0;font:700 19px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Revisit difficult topics</h3>
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:rgba(17,17,17,.7)">Go back to any concept that didn’t click the first time.</p>
+          <span style="margin-top:auto;padding-top:12px;border-top:1px solid #EBEBEB;font:500 12.5px/1.3 Poppins,sans-serif;color:rgba(17,17,17,.6)">Uses: <strong style="color:#111111;font-weight:600">Class Recordings</strong></span>
+        </div>
+        <div data-reveal="1" style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid #EBEBEB;transition:border-color .3s,transform .3s" class="hv6">
+          <span style="font:800 13px/1 Poppins,sans-serif;color:#111111;background:#FFD500;align-self:flex-start;padding:7px 10px;border-radius:8px">02</span>
+          <h3 style="margin:6px 0 0;font:700 19px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Revise previous lessons</h3>
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:rgba(17,17,17,.7)">Refresh earlier sessions before tests or new modules.</p>
+          <span style="margin-top:auto;padding-top:12px;border-top:1px solid #EBEBEB;font:500 12.5px/1.3 Poppins,sans-serif;color:rgba(17,17,17,.6)">Uses: <strong style="color:#111111;font-weight:600">Recordings, My Courses</strong></span>
+        </div>
+        <div data-reveal="1" style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid #EBEBEB;transition:border-color .3s,transform .3s" class="hv6">
+          <span style="font:800 13px/1 Poppins,sans-serif;color:#111111;background:#FFD500;align-self:flex-start;padding:7px 10px;border-radius:8px">03</span>
+          <h3 style="margin:6px 0 0;font:700 19px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Learn at your own pace</h3>
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:rgba(17,17,17,.7)">Pause, replay and continue whenever it suits you.</p>
+          <span style="margin-top:auto;padding-top:12px;border-top:1px solid #EBEBEB;font:500 12.5px/1.3 Poppins,sans-serif;color:rgba(17,17,17,.6)">Uses: <strong style="color:#111111;font-weight:600">Class Recordings</strong></span>
+        </div>
+        <div data-reveal="1" style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid #EBEBEB;transition:border-color .3s,transform .3s" class="hv6">
+          <span style="font:800 13px/1 Poppins,sans-serif;color:#111111;background:#FFD500;align-self:flex-start;padding:7px 10px;border-radius:8px">04</span>
+          <h3 style="margin:6px 0 0;font:700 19px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Find materials fast</h3>
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:rgba(17,17,17,.7)">Notes and resources sorted inside each course.</p>
+          <span style="margin-top:auto;padding-top:12px;border-top:1px solid #EBEBEB;font:500 12.5px/1.3 Poppins,sans-serif;color:rgba(17,17,17,.6)">Uses: <strong style="color:#111111;font-weight:600">Learning Materials</strong></span>
+        </div>
+        <div data-reveal="1" style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid #EBEBEB;transition:border-color .3s,transform .3s" class="hv6">
+          <span style="font:800 13px/1 Poppins,sans-serif;color:#111111;background:#FFD500;align-self:flex-start;padding:7px 10px;border-radius:8px">05</span>
+          <h3 style="margin:6px 0 0;font:700 19px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Strengthen understanding</h3>
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:rgba(17,17,17,.7)">Check what you know and spot gaps early.</p>
+          <span style="margin-top:auto;padding-top:12px;border-top:1px solid #EBEBEB;font:500 12.5px/1.3 Poppins,sans-serif;color:rgba(17,17,17,.6)">Uses: <strong style="color:#111111;font-weight:600">Assessments</strong></span>
+        </div>
+        <div data-reveal="1" style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid #EBEBEB;transition:border-color .3s,transform .3s" class="hv6">
+          <span style="font:800 13px/1 Poppins,sans-serif;color:#111111;background:#FFD500;align-self:flex-start;padding:7px 10px;border-radius:8px">06</span>
+          <h3 style="margin:6px 0 0;font:700 19px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Practise real skills</h3>
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:rgba(17,17,17,.7)">Turn classroom knowledge into hands-on work.</p>
+          <span style="margin-top:auto;padding-top:12px;border-top:1px solid #EBEBEB;font:500 12.5px/1.3 Poppins,sans-serif;color:rgba(17,17,17,.6)">Uses: <strong style="color:#111111;font-weight:600">Assignments</strong></span>
+        </div>
+        <div data-reveal="1" style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid #EBEBEB;transition:border-color .3s,transform .3s" class="hv6">
+          <span style="font:800 13px/1 Poppins,sans-serif;color:#111111;background:#FFD500;align-self:flex-start;padding:7px 10px;border-radius:8px">07</span>
+          <h3 style="margin:6px 0 0;font:700 19px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Stay organised</h3>
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:rgba(17,17,17,.7)">Deadlines, updates and lessons in one dashboard.</p>
+          <span style="margin-top:auto;padding-top:12px;border-top:1px solid #EBEBEB;font:500 12.5px/1.3 Poppins,sans-serif;color:rgba(17,17,17,.6)">Uses: <strong style="color:#111111;font-weight:600">Dashboard, Notifications</strong></span>
+        </div>
+        <div data-reveal="1" style="background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;border:1px solid #EBEBEB;transition:border-color .3s,transform .3s" class="hv6">
+          <span style="font:800 13px/1 Poppins,sans-serif;color:#111111;background:#FFD500;align-self:flex-start;padding:7px 10px;border-radius:8px">08</span>
+          <h3 style="margin:6px 0 0;font:700 19px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Know your progress</h3>
+          <p style="margin:0;font-size:14.5px;line-height:1.6;color:rgba(17,17,17,.7)">See what is completed and what is next.</p>
+          <span style="margin-top:auto;padding-top:12px;border-top:1px solid #EBEBEB;font:500 12.5px/1.3 Poppins,sans-serif;color:rgba(17,17,17,.6)">Uses: <strong style="color:#111111;font-weight:600">Learning Progress</strong></span>
+        </div>
+    </div>
+  </div>
+</section>
+<section id="features" style="padding:128px 0">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)">
+    <div data-reveal="0" style="max-width:760px">
+      <p style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A6300">Learning features</p>
+      <h2 style="font:800 clamp(34px,4.4vw,56px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0">Everything for your course, organised in one place.</h2>
+    </div>
+    <div data-bento="" style="margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px">
+        <article data-spot="" data-dark="true" data-reveal="1" data-span2="true" style="position:relative;overflow:hidden;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;background:#111111;color:#FFFFFF;border:1px solid rgba(255,255,255,.1);transition:transform .3s ease,box-shadow .3s ease" class="hv7">
+          <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+          <div style="position:relative;border-radius:14px;padding:12px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;flex-shrink:0">▶</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Session 14 — Search ads</span>
+                <span style="opacity:.65;white-space:nowrap">1h 12m</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;flex-shrink:0">▶</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Session 13 — Keywords</span>
+                <span style="opacity:.65;white-space:nowrap">58m</span>
+              </div>
+          </div>
+          <h3 style="position:relative;margin:auto 0 0;padding-top:12px;font:700 21px/1.25 Poppins,sans-serif;letter-spacing:-0.025em">Class Recordings</h3>
+          <p style="position:relative;margin:0;font-size:14.5px;line-height:1.6;opacity:.8">Revisit previous sessions and strengthen your understanding of important concepts.</p>
+        </article>
+        <article data-spot="" data-dark="false" data-reveal="1" style="position:relative;overflow:hidden;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;background:#FFFFFF;color:#111111;border:1px solid #EBEBEB;transition:transform .3s ease,box-shadow .3s ease" class="hv7">
+          <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+          <div style="position:relative;border-radius:14px;padding:12px;background:#F5F5F5;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#111111;color:#FFD500;display:grid;place-items:center;font-size:11px;flex-shrink:0">📄</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">GA4 setup notes</span>
+                <span style="opacity:.65;white-space:nowrap">PDF</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#111111;color:#FFD500;display:grid;place-items:center;font-size:11px;flex-shrink:0">📄</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">SEO template</span>
+                <span style="opacity:.65;white-space:nowrap">Sheet</span>
+              </div>
+          </div>
+          <h3 style="position:relative;margin:auto 0 0;padding-top:12px;font:700 21px/1.25 Poppins,sans-serif;letter-spacing:-0.025em">Learning Materials</h3>
+          <p style="position:relative;margin:0;font-size:14.5px;line-height:1.6;opacity:.8">Access course resources and study materials in one organised location.</p>
+        </article>
+        <article data-spot="" data-dark="false" data-reveal="1" style="position:relative;overflow:hidden;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;background:#F5F5F5;color:#111111;border:1px solid #EBEBEB;transition:transform .3s ease,box-shadow .3s ease" class="hv7">
+          <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+          <div style="position:relative;border-radius:14px;padding:12px;background:#FFFFFF;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;flex-shrink:0">📘</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Digital Marketing</span>
+                <span style="opacity:.65;white-space:nowrap">62%</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;flex-shrink:0">📘</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">SEO Fundamentals</span>
+                <span style="opacity:.65;white-space:nowrap">38%</span>
+              </div>
+          </div>
+          <h3 style="position:relative;margin:auto 0 0;padding-top:12px;font:700 21px/1.25 Poppins,sans-serif;letter-spacing:-0.025em">My Courses</h3>
+          <p style="position:relative;margin:0;font-size:14.5px;line-height:1.6;opacity:.8">View enrolled courses and available learning content.</p>
+        </article>
+        <article data-spot="" data-dark="false" data-reveal="1" style="position:relative;overflow:hidden;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;background:#FFFFFF;color:#111111;border:1px solid #EBEBEB;transition:transform .3s ease,box-shadow .3s ease" class="hv7">
+          <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+          <div style="position:relative;border-radius:14px;padding:12px;background:#F5F5F5;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#111111;color:#FFD500;display:grid;place-items:center;font-size:11px;flex-shrink:0">📝</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Meta Ads brief</span>
+                <span style="opacity:.65;white-space:nowrap">Friday</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#111111;color:#FFD500;display:grid;place-items:center;font-size:11px;flex-shrink:0">📝</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">SEO audit</span>
+                <span style="opacity:.65;white-space:nowrap">Done</span>
+              </div>
+          </div>
+          <h3 style="position:relative;margin:auto 0 0;padding-top:12px;font:700 21px/1.25 Poppins,sans-serif;letter-spacing:-0.025em">Assignments</h3>
+          <p style="position:relative;margin:0;font-size:14.5px;line-height:1.6;opacity:.8">Apply classroom knowledge through practical exercises.</p>
+        </article>
+        <article data-spot="" data-dark="false" data-reveal="1" style="position:relative;overflow:hidden;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;background:#F5F5F5;color:#111111;border:1px solid #EBEBEB;transition:transform .3s ease,box-shadow .3s ease" class="hv7">
+          <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+          <div style="position:relative;border-radius:14px;padding:12px;background:#FFFFFF;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;flex-shrink:0">✓</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Module 6 quiz</span>
+                <span style="opacity:.65;white-space:nowrap">Open</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;flex-shrink:0">✓</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Module 5 quiz</span>
+                <span style="opacity:.65;white-space:nowrap">Done</span>
+              </div>
+          </div>
+          <h3 style="position:relative;margin:auto 0 0;padding-top:12px;font:700 21px/1.25 Poppins,sans-serif;letter-spacing:-0.025em">Assessments</h3>
+          <p style="position:relative;margin:0;font-size:14.5px;line-height:1.6;opacity:.8">Evaluate your understanding and identify improvement areas.</p>
+        </article>
+        <article data-spot="" data-dark="false" data-reveal="1" data-span2="true" style="position:relative;overflow:hidden;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;background:#FFD500;color:#111111;border:1px solid rgba(17,17,17,.12);transition:transform .3s ease,box-shadow .3s ease" class="hv7">
+          <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+          <div style="position:relative;border-radius:14px;padding:12px;background:rgba(255,255,255,.55);display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#111111;color:#FFD500;display:grid;place-items:center;font-size:11px;flex-shrink:0">📊</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Lessons completed</span>
+                <span style="opacity:.65;white-space:nowrap">31 / 50</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#111111;color:#FFD500;display:grid;place-items:center;font-size:11px;flex-shrink:0">📊</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Assignments done</span>
+                <span style="opacity:.65;white-space:nowrap">7 / 9</span>
+              </div>
+          </div>
+          <h3 style="position:relative;margin:auto 0 0;padding-top:12px;font:700 21px/1.25 Poppins,sans-serif;letter-spacing:-0.025em">Learning Progress</h3>
+          <p style="position:relative;margin:0;font-size:14.5px;line-height:1.6;opacity:.8">Understand your learning journey and completed activities.</p>
+        </article>
+        <article data-spot="" data-dark="false" data-reveal="1" style="position:relative;overflow:hidden;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;background:#FFFFFF;color:#111111;border:1px solid #EBEBEB;transition:transform .3s ease,box-shadow .3s ease" class="hv7">
+          <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+          <div style="position:relative;border-radius:14px;padding:12px;background:#F5F5F5;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#111111;color:#FFD500;display:grid;place-items:center;font-size:11px;flex-shrink:0">👤</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Trainer note added</span>
+                <span style="opacity:.65;white-space:nowrap">Today</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#111111;color:#FFD500;display:grid;place-items:center;font-size:11px;flex-shrink:0">👤</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Practice task shared</span>
+                <span style="opacity:.65;white-space:nowrap">Mon</span>
+              </div>
+          </div>
+          <h3 style="position:relative;margin:auto 0 0;padding-top:12px;font:700 21px/1.25 Poppins,sans-serif;letter-spacing:-0.025em">Trainer Guidance</h3>
+          <p style="position:relative;margin:0;font-size:14.5px;line-height:1.6;opacity:.8">Follow the learning activities your trainer shares with your batch.</p>
+        </article>
+        <article data-spot="" data-dark="true" data-reveal="1" style="position:relative;overflow:hidden;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:270px;background:#111111;color:#FFFFFF;border:1px solid rgba(255,255,255,.1);transition:transform .3s ease,box-shadow .3s ease" class="hv7">
+          <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+          <div style="position:relative;border-radius:14px;padding:12px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;flex-shrink:0">🔔</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">New recording</span>
+                <span style="opacity:.65;white-space:nowrap">Just now</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:12px">
+                <span style="width:26px;height:26px;border-radius:8px;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;flex-shrink:0">🔔</span>
+                <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">Material added</span>
+                <span style="opacity:.65;white-space:nowrap">2h</span>
+              </div>
+          </div>
+          <h3 style="position:relative;margin:auto 0 0;padding-top:12px;font:700 21px/1.25 Poppins,sans-serif;letter-spacing:-0.025em">Notifications</h3>
+          <p style="position:relative;margin:0;font-size:14.5px;line-height:1.6;opacity:.8">Stay informed about relevant learning updates.</p>
+        </article>
+    </div>
+  </div>
+</section>
+<section id="portal" style="padding:128px 0;background:#111111;color:#FFFFFF">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)">
+    <div data-reveal="0" style="max-width:780px">
+      <p style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#FFD500">Inside the portal</p>
+      <h2 style="font:800 clamp(34px,4.4vw,56px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0">Everything You Need. Right Where You Need It.</h2>
+    </div>
+    <div role="tablist" style="margin-top:40px;display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" role="tab" aria-selected="true" data-tab="0" style="cursor:pointer;padding:13px 20px;border-radius:999px;font:600 14px/1 Poppins,sans-serif;transition:all .25s;background:#FFD500;color:#111111;border:1px solid #FFD500">My Dashboard</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="1" style="cursor:pointer;padding:13px 20px;border-radius:999px;font:600 14px/1 Poppins,sans-serif;transition:all .25s;background:transparent;color:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.2)">My Courses</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="2" style="cursor:pointer;padding:13px 20px;border-radius:999px;font:600 14px/1 Poppins,sans-serif;transition:all .25s;background:transparent;color:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.2)">Recordings</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="3" style="cursor:pointer;padding:13px 20px;border-radius:999px;font:600 14px/1 Poppins,sans-serif;transition:all .25s;background:transparent;color:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.2)">Study Materials</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="4" style="cursor:pointer;padding:13px 20px;border-radius:999px;font:600 14px/1 Poppins,sans-serif;transition:all .25s;background:transparent;color:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.2)">Assignments</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="5" style="cursor:pointer;padding:13px 20px;border-radius:999px;font:600 14px/1 Poppins,sans-serif;transition:all .25s;background:transparent;color:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.2)">Progress</button>
+    </div>
+    <div data-ref="tab" style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:48px;align-items:center" data-tab-panel="0" role="tabpanel" aria-label="My Dashboard">
+      <div>
+        <h3 style="margin:0;font:700 clamp(26px,2.6vw,34px)/1.2 Poppins,sans-serif;letter-spacing:-0.03em">Your learning at a glance.</h3>
+        <p style="margin:16px 0 0;font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.74);max-width:44ch">See what to continue, what is coming up and any new updates the moment you log in.</p>
+        <ul style="list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column">
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Continue from your last lesson</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Upcoming classes and deadlines</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Learning updates in one feed</li>
+        </ul>
+      </div>
+      <div style="background:#FFFFFF;color:#111111;border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #EBEBEB">
+          <span style="font:700 15px/1 Poppins,sans-serif">My Dashboard</span>
+          <span style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;background:#FFF9D7;color:#5C4A00;padding:6px 10px;border-radius:999px;font-weight:600">Demo data</span>
+        </div>
+        <div style="padding:6px 20px 20px">
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">▶</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Continue: Google Ads</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Session 14 recording</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#FFD500;color:#111111;white-space:nowrap">Resume</span>
+              </div>
+                <span style="margin-left:50px;height:5px;border-radius:9px;background:#F0F0F0;overflow:hidden"><span style="display:block;height:100%;border-radius:9px;background:#111111;width:68%"></span></span>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📅</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Live class tomorrow</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">SEO · 9:00 AM</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Upcoming</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📝</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Assignment due</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Meta Ads brief · Friday</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#FFF9D7;color:#111111;white-space:nowrap">Pending</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📄</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">New study material</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">GA4 setup notes</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#FFF9D7;color:#111111;white-space:nowrap">New</span>
+              </div>
+            </div>
+          <p style="margin:14px 0 0;font-size:11px;color:rgba(17,17,17,.5)">Illustrative preview — no real student names, grades or records.</p>
         </div>
       </div>
-      <figure class="dashboard-frame">
-        <img src="%BASE_URL%brand/dashboard-preview.svg" alt="Illustrated Brolly LMS dashboard with workspace navigation, student and course summaries, and performance panels" width="720" height="510" fetchpriority="high">
-        <figcaption>Illustrative dashboard preview</figcaption>
-      </figure>
-    </section>
-
-    <section id="features" class="site-section site-width" aria-labelledby="features-title">
-      <h2 id="features-title">Tools for running a training institute</h2>
-      <div class="feature-grid">
-        <article class="feature-card"><span class="site-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-users" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><h3>Student and batch management</h3><p>Register student email access, assign trainers to batches, and manage enrollments.</p></article>
-        <article class="feature-card"><span class="site-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-video" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg></span><h3>Video classroom</h3><p>Organize Zoom recordings by batch and let learners mark the classes they have watched.</p></article>
-        <article class="feature-card"><span class="site-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open" aria-hidden="true"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg></span><h3>Courses and study materials</h3><p>Organize courses and topics. Trainers can upload materials or write notes inside the workspace.</p></article>
-        <article class="feature-card"><span class="site-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-no-axes-combined" aria-hidden="true"><path d="M12 16v5"></path><path d="M16 14v7"></path><path d="M20 10v11"></path><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"></path><path d="M4 18v3"></path><path d="M8 14v7"></path></svg></span><h3>Progress and performance</h3><p>Review evaluated scores, completion, and topic breakdowns. Authorised staff can export performance reports.</p></article>
-        <article class="feature-card"><span class="site-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg></span><h3>AI-assisted learning insights</h3><p>Trainers can review learning gaps and generate reports from evaluated results before sharing them.</p></article>
+    </div><div data-ref="tab" style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:48px;align-items:center" data-tab-panel="1" role="tabpanel" aria-label="My Courses">
+      <div>
+        <h3 style="margin:0;font:700 clamp(26px,2.6vw,34px)/1.2 Poppins,sans-serif;letter-spacing:-0.03em">Every enrolled course in one list.</h3>
+        <p style="margin:16px 0 0;font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.74);max-width:44ch">Open any course to find its lessons, recordings and resources in order.</p>
+        <ul style="list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column">
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>All enrolled courses together</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Structured modules and lessons</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>See how far you have come</li>
+        </ul>
       </div>
-    </section>
-
-    <section class="site-section classroom-band" aria-labelledby="classroom-title">
-      <div class="site-width classroom-demo">
-        <div>
-          <h2 id="classroom-title">A video classroom connected to Google Drive</h2>
-          <p>Give each batch one place to watch class recordings and see which videos they’ve completed.</p>
-          <div class="demo-option"><span class="site-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-link2" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 1 1 0 10h-2"></path><line x1="8" x2="16" y1="12" y2="12"></line></svg></span><div><h3>Share an individual recording</h3><p>Paste a Google Drive video link and give it a class title. Share the video with authorised viewers in Drive.</p></div></div>
-          <div class="demo-option"><span class="site-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg></span><div><h3>Synchronize a recording folder</h3><p>Connect a folder to a batch. The configured sync worker imports video files directly from that folder.</p></div></div>
+      <div style="background:#FFFFFF;color:#111111;border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #EBEBEB">
+          <span style="font:700 15px/1 Poppins,sans-serif">My Courses</span>
+          <span style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;background:#FFF9D7;color:#5C4A00;padding:6px 10px;border-radius:999px;font-weight:600">Demo data</span>
         </div>
-        <figure class="classroom-preview" aria-label="Illustrative classroom with a video player and a batch recording list">
-          <div class="demo-title"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-video" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg> My classroom</div>
-          <div class="demo-player"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg></span></div>
-          <div class="demo-recording"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg> Introduction</span><small>Completed</small></div>
-          <div class="demo-recording"><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-video" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"></path><rect x="2" y="6" width="14" height="12" rx="2"></rect></svg> Guided practice</span><small>Class recording</small></div>
-          <figcaption>Illustrative classroom preview</figcaption>
-        </figure>
+        <div style="padding:6px 20px 20px">
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📘</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Digital Marketing Course</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Module 6 of 10</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">In progress</span>
+              </div>
+                <span style="margin-left:50px;height:5px;border-radius:9px;background:#F0F0F0;overflow:hidden"><span style="display:block;height:100%;border-radius:9px;background:#111111;width:62%"></span></span>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📗</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">SEO Fundamentals</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Module 3 of 8</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">In progress</span>
+              </div>
+                <span style="margin-left:50px;height:5px;border-radius:9px;background:#F0F0F0;overflow:hidden"><span style="display:block;height:100%;border-radius:9px;background:#111111;width:38%"></span></span>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📙</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">AI Tools for Marketing</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Starts next week</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Enrolled</span>
+              </div>
+            </div>
+          <p style="margin:14px 0 0;font-size:11px;color:rgba(17,17,17,.5)">Illustrative preview — no real student names, grades or records.</p>
+        </div>
       </div>
-    </section>
-
-    <section id="about" class="site-section site-width" aria-labelledby="roles-title">
-      <h2 id="roles-title">One workspace for your whole institute</h2>
-      <p class="section-intro">Brolly LMS brings learning administration, teaching, and student progress together in role-based workspaces.</p>
-      <div class="role-grid">
-        <article class="role-card"><h3>Administrators</h3><p>Manage staff access, students, courses, and batches. Review learning performance and class recordings.</p></article>
-        <article class="role-card"><h3>Trainers</h3><p>Manage your batches and recordings, share study materials, and review student progress and reports.</p></article>
-        <article class="role-card"><h3>Students</h3><p>Watch batch recordings, mark classes complete, and see released results, reports, and available learning paths.</p></article>
-        <article class="role-card"><h3>Sales staff</h3><p>Register student access, coordinate courses and batches, and manage enrollment.</p></article>
+    </div><div data-ref="tab" style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:48px;align-items:center" data-tab-panel="2" role="tabpanel" aria-label="Recordings">
+      <div>
+        <h3 style="margin:0;font:700 clamp(26px,2.6vw,34px)/1.2 Poppins,sans-serif;letter-spacing:-0.03em">Missed a class? Watch it again.</h3>
+        <p style="margin:16px 0 0;font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.74);max-width:44ch">Class recordings are organised by course and session, so revision is just a click away.</p>
+        <ul style="list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column">
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Sorted by course and session</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Rewatch difficult topics anytime</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Learn at your own pace</li>
+        </ul>
       </div>
-    </section>
-
-    <section id="how-it-works" class="site-section workflow-band" aria-labelledby="workflow-title">
-      <div class="site-width">
-        <h2 id="workflow-title">How Brolly LMS works</h2>
-        <ol class="step-grid">
-          <li><span class="step-number" aria-hidden="true">1</span><h3>Set up courses and batches</h3><p>Create a course, assign a trainer, and enroll students in a batch.</p></li>
-          <li><span class="step-number" aria-hidden="true">2</span><h3>Share recordings and materials</h3><p>Add individual Google Drive links or connect a folder for automatic recording imports.</p></li>
-          <li><span class="step-number" aria-hidden="true">3</span><h3>Learn and track progress</h3><p>Students watch and mark recordings complete. Staff review evaluated results and completion reports.</p></li>
-        </ol>
+      <div style="background:#FFFFFF;color:#111111;border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #EBEBEB">
+          <span style="font:700 15px/1 Poppins,sans-serif">Recordings</span>
+          <span style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;background:#FFF9D7;color:#5C4A00;padding:6px 10px;border-radius:999px;font-weight:600">Demo data</span>
+        </div>
+        <div style="padding:6px 20px 20px">
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">▶</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Session 14 — Search campaigns</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Google Ads · 1h 12m</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#FFD500;color:#111111;white-space:nowrap">Watch</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">▶</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Session 13 — Keyword planning</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Google Ads · 58m</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Watched</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">▶</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Session 9 — On-page SEO</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">SEO · 1h 05m</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#FFD500;color:#111111;white-space:nowrap">Watch</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">▶</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Session 8 — Site audits</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">SEO · 49m</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Watched</span>
+              </div>
+            </div>
+          <p style="margin:14px 0 0;font-size:11px;color:rgba(17,17,17,.5)">Illustrative preview — no real student names, grades or records.</p>
+        </div>
       </div>
-    </section>
-
-    <section id="faqs" class="site-section site-width faq-section" aria-labelledby="faqs-title">
-      <h2 id="faqs-title">Frequently asked questions</h2>
-      <div class="faq-list">
-        <div class="faq-item"><h3>What is Brolly LMS?</h3><p>Brolly LMS is a learning management system for training and coaching institutes. It brings student enrollment, course and batch management, class recordings, and learning progress into one workspace.</p></div>
-        <div class="faq-item"><h3>How do students sign in?</h3><p>Students use the email address registered by their trainer or sales team and enter their password if required. They can then open their classroom and watch recordings shared with their batches.</p></div>
-        <div class="faq-item"><h3>Can trainers share a single Google Drive video?</h3><p>Yes. A trainer or administrator can enter a video title and paste an individual Google Drive video link. Viewers still need the appropriate sharing access in Google Drive.</p></div>
-        <div class="faq-item"><h3>How does Google Drive folder synchronization work?</h3><p>When folder synchronization is configured, the folder is shared with the configured service account and connected to a batch. The sync worker periodically imports direct video files. Staff can also trigger a sync from the classroom.</p></div>
-        <div class="faq-item"><h3>How is student progress tracked?</h3><p>Students mark recordings as complete in their classroom. Performance views show evaluated scores, completion, and topic results from available assessment data.</p></div>
-        <div class="faq-item"><h3>What does AI help trainers do?</h3><p>Trainers can use AI to interpret evaluated classroom results and draft performance reports. Trainers review those reports before publishing them to students.</p></div>
+    </div><div data-ref="tab" style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:48px;align-items:center" data-tab-panel="3" role="tabpanel" aria-label="Study Materials">
+      <div>
+        <h3 style="margin:0;font:700 clamp(26px,2.6vw,34px)/1.2 Poppins,sans-serif;letter-spacing:-0.03em">Notes and resources, always organised.</h3>
+        <p style="margin:16px 0 0;font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.74);max-width:44ch">Find course notes, guides and files in one place — no more searching old chats.</p>
+        <ul style="list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column">
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Materials grouped by course</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Open or download anytime</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Always the latest version</li>
+        </ul>
       </div>
-    </section>
-
-    <section class="site-width final-cta" aria-labelledby="cta-title">
-      <div><p>Learn. Track. Grow.</p><h2 id="cta-title">Transform the Way You Manage Learning</h2></div>
-      <a class="site-button site-button-yellow" href="%BASE_URL%login">Access Brolly LMS <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
-    </section>
-  </main>
-  <footer class="site-width site-footer">
-    <a class="site-brand" href="%BASE_URL%"><img src="%BASE_URL%brand/brolly-icon.svg" width="34" height="34" alt="">Brolly LMS</a>
-    <nav aria-label="Footer navigation"><a href="#home">Home</a><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#about">About</a><a href="#faqs">FAQs</a><a href="%BASE_URL%login">Login</a></nav>
-    <small>© Brolly LMS. All rights reserved.</small>
-  </footer>
+      <div style="background:#FFFFFF;color:#111111;border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #EBEBEB">
+          <span style="font:700 15px/1 Poppins,sans-serif">Study Materials</span>
+          <span style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;background:#FFF9D7;color:#5C4A00;padding:6px 10px;border-radius:999px;font-weight:600">Demo data</span>
+        </div>
+        <div style="padding:6px 20px 20px">
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📄</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">GA4 setup notes</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">PDF · Analytics</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Open</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📄</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Keyword research template</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Sheet · SEO</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Open</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📄</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Ad copy checklist</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">PDF · Google Ads</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Open</span>
+              </div>
+            </div>
+          <p style="margin:14px 0 0;font-size:11px;color:rgba(17,17,17,.5)">Illustrative preview — no real student names, grades or records.</p>
+        </div>
+      </div>
+    </div><div data-ref="tab" style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:48px;align-items:center" data-tab-panel="4" role="tabpanel" aria-label="Assignments">
+      <div>
+        <h3 style="margin:0;font:700 clamp(26px,2.6vw,34px)/1.2 Poppins,sans-serif;letter-spacing:-0.03em">Practise what you learn.</h3>
+        <p style="margin:16px 0 0;font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.74);max-width:44ch">Complete practical assignments, track deadlines and see what is submitted.</p>
+        <ul style="list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column">
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Clear deadlines</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Practical, skill-based tasks</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Track what is done and pending</li>
+        </ul>
+      </div>
+      <div style="background:#FFFFFF;color:#111111;border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #EBEBEB">
+          <span style="font:700 15px/1 Poppins,sans-serif">Assignments</span>
+          <span style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;background:#FFF9D7;color:#5C4A00;padding:6px 10px;border-radius:999px;font-weight:600">Demo data</span>
+        </div>
+        <div style="padding:6px 20px 20px">
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📝</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Meta Ads campaign brief</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Due Friday</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#FFF9D7;color:#111111;white-space:nowrap">Pending</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📝</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">On-page SEO audit</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Submitted 2 days ago</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Submitted</span>
+              </div>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📝</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Keyword research task</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">Submitted last week</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">Reviewed</span>
+              </div>
+            </div>
+          <p style="margin:14px 0 0;font-size:11px;color:rgba(17,17,17,.5)">Illustrative preview — no real student names, grades or records.</p>
+        </div>
+      </div>
+    </div><div data-ref="tab" style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:48px;align-items:center" data-tab-panel="5" role="tabpanel" aria-label="Progress">
+      <div>
+        <h3 style="margin:0;font:700 clamp(26px,2.6vw,34px)/1.2 Poppins,sans-serif;letter-spacing:-0.03em">Understand your learning journey.</h3>
+        <p style="margin:16px 0 0;font-size:16.5px;line-height:1.7;color:rgba(255,255,255,.74);max-width:44ch">See completed activities and where to focus next — so improvement is never guesswork.</p>
+        <ul style="list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column">
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Course-wise progress</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Completed lessons and tasks</li>
+            <li style="display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:15.5px"><span style="width:22px;height:22px;border-radius:50%;background:#FFD500;color:#111111;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0">✓</span>Know where to focus next</li>
+        </ul>
+      </div>
+      <div style="background:#FFFFFF;color:#111111;border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -30px rgba(0,0,0,.8)">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #EBEBEB">
+          <span style="font:700 15px/1 Poppins,sans-serif">Progress</span>
+          <span style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;background:#FFF9D7;color:#5C4A00;padding:6px 10px;border-radius:999px;font-weight:600">Demo data</span>
+        </div>
+        <div style="padding:6px 20px 20px">
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📊</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Digital Marketing Course</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">31 of 50 lessons</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">62%</span>
+              </div>
+                <span style="margin-left:50px;height:5px;border-radius:9px;background:#F0F0F0;overflow:hidden"><span style="display:block;height:100%;border-radius:9px;background:#111111;width:62%"></span></span>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">📊</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">SEO Fundamentals</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">6 of 16 lessons</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">38%</span>
+              </div>
+                <span style="margin-left:50px;height:5px;border-radius:9px;background:#F0F0F0;overflow:hidden"><span style="display:block;height:100%;border-radius:9px;background:#111111;width:38%"></span></span>
+            </div>
+            <div style="padding:13px 0;border-bottom:1px solid #F2F2F2;display:flex;flex-direction:column;gap:8px">
+              <div style="display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center">
+                <span style="width:36px;height:36px;border-radius:10px;background:#F5F5F5;display:grid;place-items:center;font-size:14px">✅</span>
+                <span style="min-width:0"><span style="display:block;font:600 14px/1.3 Poppins,sans-serif">Assignments completed</span><span style="display:block;font-size:12px;color:rgba(17,17,17,.6);margin-top:2px">7 of 9</span></span>
+                <span style="font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F0F0F0;color:#111111;white-space:nowrap">78%</span>
+              </div>
+                <span style="margin-left:50px;height:5px;border-radius:9px;background:#F0F0F0;overflow:hidden"><span style="display:block;height:100%;border-radius:9px;background:#111111;width:78%"></span></span>
+            </div>
+          <p style="margin:14px 0 0;font-size:11px;color:rgba(17,17,17,.5)">Illustrative preview — no real student names, grades or records.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="journey" data-ref="journey" style="padding:128px 0;overflow:hidden">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)">
+    <div data-reveal="0" style="text-align:center;max-width:760px;margin:0 auto">
+      <p style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A6300">Your learning journey</p>
+      <h2 style="font:800 clamp(32px,4.2vw,54px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0">Five steps, one direction: forward.</h2>
+    </div>
+    <div style="position:relative;margin-top:72px">
+      <div data-hide-sm="" style="position:absolute;left:10%;right:10%;top:31px;height:3px;border-radius:3px;background:#F0F0F0">
+        <div data-ref="fill" style="height:100%;width:0%;border-radius:3px;background:#FFD500"></div>
+      </div>
+      <div style="position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:40px 20px">
+          <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px">
+            <span data-node-dot="" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 15px/1 Poppins,sans-serif;background:#FFFFFF;border:3px solid #EBEBEB;color:#111111;transition:all .4s ease">01</span>
+            <span style="font:800 20px/1.2 Poppins,sans-serif;letter-spacing:-0.02em">Learn</span>
+            <span style="font-size:14px;line-height:1.6;color:rgba(17,17,17,.68);max-width:24ch">Understand concepts through classroom training and digital learning resources.</span>
+          </div>
+          <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px">
+            <span data-node-dot="" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 15px/1 Poppins,sans-serif;background:#FFFFFF;border:3px solid #EBEBEB;color:#111111;transition:all .4s ease">02</span>
+            <span style="font:800 20px/1.2 Poppins,sans-serif;letter-spacing:-0.02em">Revise</span>
+            <span style="font-size:14px;line-height:1.6;color:rgba(17,17,17,.68);max-width:24ch">Revisit lessons and recordings to strengthen understanding.</span>
+          </div>
+          <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px">
+            <span data-node-dot="" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 15px/1 Poppins,sans-serif;background:#FFFFFF;border:3px solid #EBEBEB;color:#111111;transition:all .4s ease">03</span>
+            <span style="font:800 20px/1.2 Poppins,sans-serif;letter-spacing:-0.02em">Practise</span>
+            <span style="font-size:14px;line-height:1.6;color:rgba(17,17,17,.68);max-width:24ch">Apply knowledge through assignments and practical activities.</span>
+          </div>
+          <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px">
+            <span data-node-dot="" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 15px/1 Poppins,sans-serif;background:#FFFFFF;border:3px solid #EBEBEB;color:#111111;transition:all .4s ease">04</span>
+            <span style="font:800 20px/1.2 Poppins,sans-serif;letter-spacing:-0.02em">Evaluate</span>
+            <span style="font-size:14px;line-height:1.6;color:rgba(17,17,17,.68);max-width:24ch">Review your progress and identify areas to improve.</span>
+          </div>
+          <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px">
+            <span data-node-dot="" style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 15px/1 Poppins,sans-serif;background:#FFFFFF;border:3px solid #EBEBEB;color:#111111;transition:all .4s ease">05</span>
+            <span style="font:800 20px/1.2 Poppins,sans-serif;letter-spacing:-0.02em">Grow</span>
+            <span style="font-size:14px;line-height:1.6;color:rgba(17,17,17,.68);max-width:24ch">Build confidence and keep developing career-relevant skills.</span>
+          </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section style="padding:128px 0;background:#FFF9D7;border-top:1px solid #F5E9A6;border-bottom:1px solid #F5E9A6">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:48px 80px">
+    <div data-reveal="0">
+      <p style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A6300">Keep going</p>
+      <h2 style="font:800 clamp(34px,4.4vw,56px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0;position:sticky;top:120px">Small Steps Every Day. Bigger Opportunities Tomorrow.</h2>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+        <p data-mot="" style="margin:0;padding:18px 0;border-bottom:1.5px solid rgba(17,17,17,.12);font:800 clamp(26px,3.2vw,42px)/1.15 Poppins,sans-serif;letter-spacing:-0.035em;transition:opacity .3s ease">Stay curious.</p>
+        <p data-mot="" style="margin:0;padding:18px 0;border-bottom:1.5px solid rgba(17,17,17,.12);font:800 clamp(26px,3.2vw,42px)/1.15 Poppins,sans-serif;letter-spacing:-0.035em;transition:opacity .3s ease">Learn something new every day.</p>
+        <p data-mot="" style="margin:0;padding:18px 0;border-bottom:1.5px solid rgba(17,17,17,.12);font:800 clamp(26px,3.2vw,42px)/1.15 Poppins,sans-serif;letter-spacing:-0.035em;transition:opacity .3s ease">Practise what you learn.</p>
+        <p data-mot="" style="margin:0;padding:18px 0;border-bottom:1.5px solid rgba(17,17,17,.12);font:800 clamp(26px,3.2vw,42px)/1.15 Poppins,sans-serif;letter-spacing:-0.035em;transition:opacity .3s ease">Improve with every attempt.</p>
+        <p data-mot="" style="margin:0;padding:18px 0;border-bottom:1.5px solid rgba(17,17,17,.12);font:800 clamp(26px,3.2vw,42px)/1.15 Poppins,sans-serif;letter-spacing:-0.035em;transition:opacity .3s ease">Build skills that create opportunities.</p>
+    </div>
+  </div>
+</section>
+<section style="padding:128px 0">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)">
+    <div data-reveal="0" style="max-width:760px">
+      <p style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A6300">Access</p>
+      <h2 style="font:800 clamp(34px,4.4vw,56px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0">One login. The right dashboard for you.</h2>
+    </div>
+    <div style="margin-top:48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px">
+      <a href="%BASE_URL%login" data-reveal="1" data-spot="" data-dark="true" style="position:relative;overflow:hidden;text-decoration:none;border-radius:24px;padding:32px;background:#111111;color:#FFFFFF;display:flex;flex-direction:column;gap:14px;min-height:260px;grid-column:span 1;transition:transform .3s" class="hv8">
+        <div data-spot-layer="" style="position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s"></div>
+        <span style="position:relative;align-self:flex-start;font:700 12px/1 Poppins,sans-serif;background:#FFD500;color:#111111;padding:8px 12px;border-radius:999px">Students</span>
+        <h3 style="position:relative;margin:auto 0 0;font:800 28px/1.15 Poppins,sans-serif;letter-spacing:-0.03em">Student Access</h3>
+        <p style="position:relative;margin:0;font-size:15px;line-height:1.6;color:rgba(255,255,255,.74)">Access your personalised learning dashboard.</p>
+        <span style="position:relative;font:700 15px/1 Poppins,sans-serif;color:#FFD500">Go to my dashboard →</span>
+      </a>
+      <a href="%BASE_URL%login" data-reveal="2" style="text-decoration:none;border-radius:24px;padding:32px;background:#FFFFFF;color:#111111;border:1px solid #EBEBEB;display:flex;flex-direction:column;gap:14px;min-height:260px;transition:border-color .3s,transform .3s" class="hv9">
+        <span style="align-self:flex-start;font:600 12px/1 Poppins,sans-serif;background:#F5F5F5;padding:8px 12px;border-radius:999px">Trainers</span>
+        <h3 style="margin:auto 0 0;font:700 24px/1.2 Poppins,sans-serif;letter-spacing:-0.025em">Trainer Access</h3>
+        <p style="margin:0;font-size:15px;line-height:1.6;color:rgba(17,17,17,.7)">Manage your training and learning activities.</p>
+        <span style="font:600 14.5px/1 Poppins,sans-serif">Trainer login →</span>
+      </a>
+      <a href="%BASE_URL%login" data-reveal="3" style="text-decoration:none;border-radius:24px;padding:32px;background:#FFFFFF;color:#111111;border:1px solid #EBEBEB;display:flex;flex-direction:column;gap:14px;min-height:260px;transition:border-color .3s,transform .3s" class="hv9">
+        <span style="align-self:flex-start;font:600 12px/1 Poppins,sans-serif;background:#F5F5F5;padding:8px 12px;border-radius:999px">Admins</span>
+        <h3 style="margin:auto 0 0;font:700 24px/1.2 Poppins,sans-serif;letter-spacing:-0.025em">Admin Access</h3>
+        <p style="margin:0;font-size:15px;line-height:1.6;color:rgba(17,17,17,.7)">Access authorised administrative functions.</p>
+        <span style="font:600 14.5px/1 Poppins,sans-serif">Admin login →</span>
+      </a>
+    </div>
+  </div>
+</section>
+<section id="help" style="padding:112px 0;background:#F5F5F5">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:48px 64px;align-items:start">
+    <div>
+      <p data-reveal="0" style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A6300">Help &amp; Support</p>
+      <h2 data-reveal="1" style="font:800 clamp(34px,4.4vw,52px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0">Stuck? We're here to help.</h2>
+      <div style="margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">
+          <div data-reveal="2" style="background:#FFFFFF;border-radius:16px;padding:18px;border:1px solid #EBEBEB">
+            <p style="margin:0;font:700 15.5px/1.3 Poppins,sans-serif">Account access</p>
+            <p style="margin:6px 0 0;font-size:13.5px;line-height:1.55;color:rgba(17,17,17,.68)">Trouble signing in or need your login details? Contact support.</p>
+          </div>
+          <div data-reveal="2" style="background:#FFFFFF;border-radius:16px;padding:18px;border:1px solid #EBEBEB">
+            <p style="margin:0;font:700 15.5px/1.3 Poppins,sans-serif">Login assistance</p>
+            <p style="margin:6px 0 0;font-size:13.5px;line-height:1.55;color:rgba(17,17,17,.68)">Forgot your password? Our team will help you get back in.</p>
+          </div>
+          <div data-reveal="2" style="background:#FFFFFF;border-radius:16px;padding:18px;border:1px solid #EBEBEB">
+            <p style="margin:0;font:700 15.5px/1.3 Poppins,sans-serif">Enrolled courses</p>
+            <p style="margin:6px 0 0;font-size:13.5px;line-height:1.55;color:rgba(17,17,17,.68)">Open My Courses after logging in to see everything you’re enrolled in.</p>
+          </div>
+          <div data-reveal="2" style="background:#FFFFFF;border-radius:16px;padding:18px;border:1px solid #EBEBEB">
+            <p style="margin:0;font:700 15.5px/1.3 Poppins,sans-serif">Learning materials</p>
+            <p style="margin:6px 0 0;font-size:13.5px;line-height:1.55;color:rgba(17,17,17,.68)">Find notes and files inside each course.</p>
+          </div>
+          <div data-reveal="2" style="background:#FFFFFF;border-radius:16px;padding:18px;border:1px solid #EBEBEB">
+            <p style="margin:0;font:700 15.5px/1.3 Poppins,sans-serif">Class recordings</p>
+            <p style="margin:6px 0 0;font-size:13.5px;line-height:1.55;color:rgba(17,17,17,.68)">Recordings are listed by course and session.</p>
+          </div>
+          <div data-reveal="2" style="background:#FFFFFF;border-radius:16px;padding:18px;border:1px solid #EBEBEB">
+            <p style="margin:0;font:700 15.5px/1.3 Poppins,sans-serif">Technical support</p>
+            <p style="margin:6px 0 0;font-size:13.5px;line-height:1.55;color:rgba(17,17,17,.68)">Something not working? Reach the team using the contacts here.</p>
+          </div>
+      </div>
+    </div>
+    <div data-reveal="2" style="background:#111111;color:#FFFFFF;border-radius:26px;padding:clamp(26px,3vw,40px);position:sticky;top:110px">
+      <p style="margin:0;font:700 22px/1.3 Poppins,sans-serif;letter-spacing:-0.02em">Contact the support team</p>
+      <p style="margin:8px 0 0;font-size:14.5px;line-height:1.6;color:rgba(255,255,255,.7)">For login, course access or technical issues, reach Digital Brolly directly.</p>
+      <div style="margin-top:24px;display:flex;flex-direction:column;gap:10px">
+        <a href="tel:+919696963446" data-magnetic="" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#FFFFFF;text-decoration:none" class="hv10"><span><span style="display:block;font-size:12px;color:rgba(255,255,255,.6)">Call</span><span style="display:block;font:600 16px/1.3 Poppins,sans-serif">+91 96969 63446</span></span><span style="color:#FFD500">→</span></a>
+        <a href="https://wa.me/918186944555" data-magnetic="" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#FFFFFF;text-decoration:none" class="hv10"><span><span style="display:block;font-size:12px;color:rgba(255,255,255,.6)">WhatsApp</span><span style="display:block;font:600 16px/1.3 Poppins,sans-serif">+91 81869 44555</span></span><span style="color:#FFD500">→</span></a>
+        <a href="mailto:ravivarma@digitalbrolly.com" data-magnetic="" style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#FFFFFF;text-decoration:none" class="hv10"><span style="min-width:0"><span style="display:block;font-size:12px;color:rgba(255,255,255,.6)">Email</span><span style="display:block;font:600 15px/1.3 Poppins,sans-serif;overflow-wrap:anywhere">ravivarma@digitalbrolly.com</span></span><span style="color:#FFD500">→</span></a>
+      </div>
+      <p style="margin:22px 0 0;font-size:13px;line-height:1.6;color:rgba(255,255,255,.6)">Office hours: Monday–Friday 9 AM–8 PM · Saturday 10 AM–8 PM</p>
+    </div>
+  </div>
+</section>
+<section style="padding:128px 0">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px 80px">
+    <div data-reveal="0">
+      <p style="margin:0;font:600 12px/1 Poppins,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7A6300">FAQs</p>
+      <h2 style="font:800 clamp(34px,4.4vw,52px)/1.06 Poppins,sans-serif;letter-spacing:-0.04em;margin:18px 0 0">Questions students ask.</h2>
+      <p style="font-size:16px;line-height:1.7;color:rgba(17,17,17,.7);margin:18px 0 0;max-width:36ch">Can't find your answer? <a href="#help">Contact support</a>.</p>
+    </div>
+    <div style="min-width:0">
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>What is the Digital Brolly LMS?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">It is the exclusive online learning portal for Digital Brolly students — one place for your courses, class recordings, study materials, assignments and learning progress.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>Who can access this learning portal?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">Enrolled Digital Brolly students, along with authorised trainers and administrators.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>How do I log in?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">Click Login at the top of this page and sign in with the credentials provided by Digital Brolly.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>How can I access my courses?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">After logging in, open My Courses from your dashboard to see all your enrolled courses and their content.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>Can I revisit previous class recordings?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">Yes. Class recordings shared with your batch are available in the portal so you can revise whenever you need.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>Where can I find study materials?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">Study materials are organised inside each course in the portal.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>How can I track my learning progress?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">Your dashboard shows your progress across courses and completed learning activities.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>Can I access the LMS on my mobile?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">Yes. The portal opens in your phone’s browser, so you can learn on mobile, tablet or laptop.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>What should I do if I forget my password?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">Contact the Digital Brolly support team by phone, WhatsApp or email and they will help you regain access.</p></div>
+          </div>
+        </div>
+        <div style="border-bottom:1px solid #EBEBEB">
+          <button type="button" data-faq-toggle="" aria-expanded="true" style="all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font:600 17px/1.4 Poppins,sans-serif;letter-spacing:-0.01em">
+            <span>Who should I contact for technical support?</span>
+            <span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;transition:all .3s ease;background:#FFD500;color:#111111;transform:rotate(45deg);font-size:18px">+</span>
+          </button>
+          <div style="display:grid;transition:grid-template-rows .4s ease;grid-template-rows:1fr">
+            <div style="overflow:hidden"><p style="margin:0 0 24px;font-size:15.5px;line-height:1.7;color:rgba(17,17,17,.72);max-width:62ch">Call +91 96969 63446, WhatsApp +91 81869 44555 or email ravivarma@digitalbrolly.com during office hours.</p></div>
+          </div>
+        </div>
+    </div>
+  </div>
+</section>
+<section style="padding:0 0 128px">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)">
+    <div data-reveal="0" style="position:relative;overflow:hidden;border-radius:32px;background:#111111;color:#FFFFFF;padding:clamp(40px,7vw,96px) clamp(28px,6vw,80px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:36px;align-items:end">
+      <div style="position:absolute;right:-90px;top:-90px;width:340px;height:340px;border-radius:50%;background:#FFD500"></div>
+      <div style="position:absolute;right:120px;top:130px;width:90px;height:90px;border-radius:50%;border:3px solid #FFD500" data-hide-sm=""></div>
+      <h2 style="position:relative;margin:0;font:800 clamp(40px,5.6vw,80px)/1.0 Poppins,sans-serif;letter-spacing:-0.045em">Your Next Lesson <span style="color:#FFD500">Is Waiting.</span></h2>
+      <div style="position:relative">
+        <p style="margin:0;font-size:18px;line-height:1.65;color:rgba(255,255,255,.78);max-width:40ch">Keep learning, keep practising and take another step towards your future.</p>
+        <a href="%BASE_URL%login" data-magnetic="" style="display:inline-flex;align-items:center;gap:10px;margin-top:28px;background:#FFD500;color:#111111;text-decoration:none;padding:19px 30px;border-radius:999px;font:700 16px/1 Poppins,sans-serif" class="hv11">Access My Learning Dashboard →</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main><footer style="background:#111111;color:rgba(255,255,255,.7);padding:72px 0 40px">
+  <div style="max-width:1240px;margin:0 auto;padding:0 clamp(20px,5vw,64px)">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:40px">
+      <div style="max-width:300px">
+        <img src="%BASE_URL%brand/brolly-logo.png" alt="Digital Brolly" style="height:52px;width:auto;display:block" width="300" height="207">
+        <p style="margin:18px 0 0;font:600 14px/1.4 Poppins,sans-serif;color:#FFFFFF">Student Learning Portal</p>
+        <p style="margin:6px 0 0;font-size:13.5px;line-height:1.6">The exclusive learning space for Digital Brolly students.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
+        <span style="font:600 12.5px/1 Poppins,sans-serif;color:#FFD500;letter-spacing:.08em;text-transform:uppercase">Portal</span>
+        <a href="%BASE_URL%login" style="color:inherit;text-decoration:none" class="hv1">Student login</a>
+        <a href="#features" style="color:inherit;text-decoration:none" class="hv1">Learning features</a>
+        <a href="#help" style="color:inherit;text-decoration:none" class="hv1">Help &amp; support</a>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
+        <span style="font:600 12.5px/1 Poppins,sans-serif;color:#FFD500;letter-spacing:.08em;text-transform:uppercase">Digital Brolly</span>
+        <a href="https://digitalbrolly.com/about-digital-brolly/" style="color:inherit;text-decoration:none" class="hv1">About Digital Brolly</a>
+        <a href="https://digitalbrolly.com/" style="color:inherit;text-decoration:none" class="hv1">digitalbrolly.com</a>
+        <a href="https://digitalbrolly.com/contact/" style="color:inherit;text-decoration:none" class="hv1">Contact</a>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
+        <span style="font:600 12.5px/1 Poppins,sans-serif;color:#FFD500;letter-spacing:.08em;text-transform:uppercase">Legal</span>
+        <a href="https://digitalbrolly.com/privacy-policy/" style="color:inherit;text-decoration:none" class="hv1">Privacy policy</a>
+        <a href="https://digitalbrolly.com/terms-and-conditions/" style="color:inherit;text-decoration:none" class="hv1">Terms of use</a>
+      </div>
+    </div>
+    <p style="margin:56px 0 0;padding-top:24px;border-top:1px solid rgba(255,255,255,.1);font-size:13px">© 2016–2026 Digital Brolly. All rights reserved.</p>
+  </div>
+</footer>
+<script type="module" src="/src/landing.js"></script>
 </body>
 </html>

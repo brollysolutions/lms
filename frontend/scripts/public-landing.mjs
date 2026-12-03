@@ -1,5 +1,5 @@
-const title = 'Learning Management System for Training Institutes | Brolly LMS';
-const description = 'Manage students, trainers, courses, Zoom recordings and AI-assisted learning insights with Brolly LMS, a unified learning management system for training institutes.';
+const title = 'Digital Brolly LMS | Student Learning Portal';
+const description = 'Access your Digital Brolly learning portal, courses and available educational resources. Continue your learning journey with Digital Brolly.';
 
 function escapeHtml(value) {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
