@@ -6,7 +6,8 @@ from django.db.models import Count, Max, Sum
 from django.db.models.functions import TruncMonth
 
 from certificates.models import Certificate
-from courses.models import Batch, BatchMembership
+from accounts.models import User
+from courses.models import Batch, BatchMembership, Branch
 from submissions.models import Submission
 from .models import BatchFee, FeePayment, PAYMENT_METHODS, StudentFee
 
@@ -22,7 +23,11 @@ def filtered_batches(filters, user=None):
     """Batches matching the filters, limited to the user's courses (Admission Team members see their own)."""
     from core.access import visible_batches
     batches = (visible_batches(user) if user else Batch.objects.all())
-    batches = batches.select_related('course', 'trainer').order_by('-is_active', 'course__title', 'title')
+    batches = batches.select_related('course', 'trainer', 'branch').order_by('-is_active', 'course__title', 'title')
+    if filters.get('branch') == -1:
+        batches = batches.filter(branch=None)
+    elif filters.get('branch'):
+        batches = batches.filter(branch_id=filters['branch'])
     if filters.get('course'):
         batches = batches.filter(course_id=filters['course'])
     if filters.get('batch'):
@@ -44,7 +49,8 @@ def student_ledger(batches, filters=None):
     filters = filters or {}
     batch_ids = [batch.pk for batch in batches]
     fees = dict(BatchFee.objects.filter(batch_id__in=batch_ids).values_list('batch_id', 'amount'))
-    overrides = {(row.batch_id, row.student_id): row.amount for row in StudentFee.objects.filter(batch_id__in=batch_ids)}
+    fee_rows = {(row.batch_id, row.student_id): row for row in StudentFee.objects.filter(batch_id__in=batch_ids)}
+    overrides = {key: row.amount for key, row in fee_rows.items()}
     paid = defaultdict(lambda: ZERO)
     last = {}
     for row in (filtered_payments(batches, filters).values('batch_id', 'student_id')
@@ -64,7 +70,8 @@ def student_ledger(batches, filters=None):
         rows.append({
             'batch': batch.pk, 'batch_title': batch.title, 'course_title': batch.course.title,
             'student': member.student_id, 'name': member.student.name, 'email': member.student.email,
-            'phone': member.student.phone, 'fee': money(due), 'paid': money(received), 'pending': money(pending),
+            'phone': member.student.phone, 'admission_number': member.student.admission_number,
+            'registration_fee': money(fee_rows[key].registration_fee) if key in fee_rows else 0, 'fee': money(due), 'paid': money(received), 'pending': money(pending),
             'custom_fee': key in overrides, 'last_payment': last.get(key),
             'status': 'paid' if due and pending == 0 else 'partial' if received > 0 else 'unpaid' if due else 'no_fee',
         })
@@ -127,6 +134,7 @@ def batch_summary(batches, filters=None):
         collected = received[batch.pk]
         summary.append({
             'id': batch.pk, 'title': batch.title, 'course': batch.course_id, 'course_title': batch.course.title,
+            'branch': batch.branch_id, 'branch_name': batch.branch.name if batch.branch else None,
             'trainer_name': batch.trainer.name, 'is_active': batch.is_active, 'starts_at': batch.starts_at,
             'fee': money(fees.get(batch.pk)), 'students': entry['students'], 'billed': money(entry['billed']),
             'received': money(collected), 'pending': money(entry['pending']),
@@ -152,6 +160,54 @@ def method_split(batches, filters=None):
              'amount': money(row['amount']), 'payments': row['payments']} for row in rows]
 
 
+def branch_summary(summary, ledger, user=None):
+    """Branch-wise totals: Admission Team size, batches, students, admissions, money and results."""
+    today = date.today()
+    groups = {}
+    for row in summary:
+        key = row['branch'] or 0
+        entry = groups.setdefault(key, {
+            'id': row['branch'], 'name': row['branch_name'] or 'No branch', 'batches': 0, 'active_batches': 0,
+            'students': set(), 'billed': ZERO, 'received': ZERO, 'pending': ZERO, 'certificates': 0,
+            'score_total': 0.0, 'pass_total': 0.0, 'results': 0, 'admissions_this_month': 0})
+        entry['batches'] += 1
+        entry['active_batches'] += row['is_active']
+        entry['billed'] += Decimal(str(row['billed']))
+        entry['received'] += Decimal(str(row['received']))
+        entry['pending'] += Decimal(str(row['pending']))
+        entry['certificates'] += row['certificates']
+        if row['average_score'] is not None:
+            entry['score_total'] += row['average_score'] * row['results']
+            entry['pass_total'] += row['pass_rate'] * row['results']
+            entry['results'] += row['results']
+    batch_branch = {row['id']: row['branch'] or 0 for row in summary}
+    for row in ledger:
+        groups[batch_branch[row['batch']]]['students'].add(row['student'])
+    joined = (BatchMembership.objects.filter(batch_id__in=batch_branch, is_active=True,
+                                             joined_on__year=today.year, joined_on__month=today.month)
+              .values_list('batch_id', flat=True))
+    for batch_id in joined:
+        groups[batch_branch[batch_id]]['admissions_this_month'] += 1
+    staff = User.objects.filter(is_active=True, role__in=['sales', 'trainer'], branch_id__in=[k for k in groups if k])
+    counts = {}
+    for member in staff.values('branch_id', 'role'):
+        counts.setdefault(member['branch_id'], {'sales': 0, 'trainer': 0})[member['role']] += 1
+    result = []
+    for key, entry in groups.items():
+        results = entry.pop('results')
+        score_total, pass_total = entry.pop('score_total'), entry.pop('pass_total')
+        billed = entry['billed']
+        result.append({
+            **entry, 'students': len(entry['students']),
+            'sales_team': counts.get(key, {}).get('sales', 0), 'trainers': counts.get(key, {}).get('trainer', 0),
+            'billed': money(billed), 'received': money(entry['received']), 'pending': money(entry['pending']),
+            'collection_rate': round(float(entry['received']) * 100 / float(billed), 1) if billed else None,
+            'average_score': round(score_total / results, 1) if results else None,
+            'pass_rate': round(pass_total / results, 1) if results else None,
+        })
+    return sorted(result, key=lambda row: (row['id'] is None, -row['received']))
+
+
 def dashboard(filters, user=None):
     batches = filtered_batches(filters, user)
     summary, ledger = batch_summary(batches, filters)
@@ -175,11 +231,13 @@ def dashboard(filters, user=None):
             'certificates': sum(row['certificates'] for row in summary),
         },
         'batches': summary,
+        'branches': branch_summary(summary, ledger, user),
         'monthly': monthly_collections(batches, filters),
         'methods': method_split(batches, filters),
         'top_pending': sorted((row for row in ledger if row['pending'] > 0), key=lambda row: -row['pending'])[:10],
         'filters': {
             'courses': sorted({(b.course_id, b.course.title) for b in filtered_batches({}, user)}, key=lambda c: c[1]),
-            'batches': [{'id': b.pk, 'title': b.title, 'course': b.course_id} for b in filtered_batches({}, user)],
+            'batches': [{'id': b.pk, 'title': b.title, 'course': b.course_id, 'branch': b.branch_id} for b in filtered_batches({}, user)],
+            'branches': list(Branch.objects.filter(is_active=True).order_by('name').values('id', 'name')),
         },
     }

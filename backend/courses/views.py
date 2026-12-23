@@ -9,7 +9,7 @@ from core.api import IsTrainer
 from core.access import IsManager, IsStaffRole, visible_batches, visible_courses, visible_students
 from core.models import audit
 from core.spreadsheets import parse_date, read_table
-from .models import Course, Topic, CourseEnrollment, Batch, BatchMembership
+from .models import Branch, Course, Topic, CourseEnrollment, Batch, BatchMembership
 
 
 def joined_date(value):
@@ -178,6 +178,8 @@ class TopicViewSet(viewsets.ModelViewSet):
 
 class BatchSerializer(serializers.ModelSerializer):
     course_title = serializers.CharField(source='course.title', read_only=True)
+    branch = serializers.PrimaryKeyRelatedField(queryset=Branch.objects.filter(is_active=True), allow_null=True, required=False)
+    branch_name = serializers.CharField(source='branch.name', read_only=True, default=None)
     trainer_name = serializers.CharField(source='trainer.name', read_only=True)
     student_count = serializers.SerializerMethodField()
     assignment_count = serializers.IntegerField(source='assignments.count', read_only=True)
@@ -186,7 +188,7 @@ class BatchSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Batch
-        fields = ['id', 'title', 'course', 'course_title', 'trainer', 'trainer_name', 'mentors', 'starts_at', 'ends_at', 'is_active', 'student_count', 'assignment_count']
+        fields = ['id', 'title', 'course', 'course_title', 'branch', 'branch_name', 'trainer', 'trainer_name', 'mentors', 'starts_at', 'ends_at', 'is_active', 'student_count', 'assignment_count']
 
     def validate_mentors(self, value):
         if self.context['request'].user.role not in ('admin', 'sales'):
@@ -238,7 +240,7 @@ class BatchViewSet(viewsets.ModelViewSet):
             audit(self.request.user, 'batch.mentors_updated', batch)
 
     def get_queryset(self):
-        qs = (visible_batches(self.request.user).select_related('course', 'trainer')
+        qs = (visible_batches(self.request.user).select_related('course', 'trainer', 'branch')
               .prefetch_related('memberships', 'assignments', 'mentors'))
         if self.request.query_params.get('course'):
             qs = qs.filter(course_id=self.request.query_params['course'])
@@ -278,3 +280,52 @@ class BatchViewSet(viewsets.ModelViewSet):
         membership.save(update_fields=['joined_on', 'updated_at'])
         audit(request.user, 'batch.member_joined_on_set', batch, student_id=membership.student_id, joined_on=str(joined_on))
         return Response({'student_id': membership.student_id, 'joined_on': membership.joined_on})
+
+
+class BranchSerializer(serializers.ModelSerializer):
+    batch_count = serializers.SerializerMethodField()
+    sales_count = serializers.SerializerMethodField()
+    staff_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Branch
+        fields = ['id', 'name', 'city', 'address', 'phone', 'is_active', 'batch_count', 'sales_count', 'staff_count', 'created_at']
+        read_only_fields = ['id', 'created_at']
+
+    def get_batch_count(self, branch):
+        return sum(batch.is_active for batch in branch.batches.all())
+
+    def get_sales_count(self, branch):
+        return sum(user.is_active and user.role == 'sales' for user in branch.staff.all())
+
+    def get_staff_count(self, branch):
+        return sum(user.is_active for user in branch.staff.all())
+
+    def validate_name(self, value):
+        value = value.strip()
+        if Branch.objects.filter(name__iexact=value).exclude(pk=getattr(self.instance, 'pk', None)).exists():
+            raise serializers.ValidationError('A branch with this name already exists.')
+        return value
+
+
+class BranchViewSet(viewsets.ModelViewSet):
+    """Branches (centres). Staff can list them; only the admin creates or edits them."""
+    serializer_class = BranchSerializer
+    permission_classes = [IsStaffRole]
+    pagination_class = None
+    http_method_names = ['get', 'post', 'patch', 'head', 'options']
+
+    def get_queryset(self):
+        return Branch.objects.prefetch_related('batches', 'staff').order_by('-is_active', 'name')
+
+    def check_admin(self):
+        if self.request.user.role != 'admin':
+            raise PermissionDenied('Only the admin manages branches.')
+
+    def perform_create(self, serializer):
+        self.check_admin()
+        audit(self.request.user, 'branch.created', serializer.save())
+
+    def perform_update(self, serializer):
+        self.check_admin()
+        audit(self.request.user, 'branch.updated', serializer.save())

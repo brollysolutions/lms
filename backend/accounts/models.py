@@ -24,6 +24,9 @@ class User(AbstractBaseUser, PermissionsMixin, Timestamped):
     role = models.CharField(max_length=10, choices=[('admin', 'Admin'), ('sales', 'Sales'), ('trainer', 'Trainer'), ('mentor', 'Mentor'), ('student', 'Student')], default='student')
     mentor = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='mentees')
     phone = models.CharField(max_length=24, blank=True)
+    admission_number = models.CharField(max_length=40, blank=True)
+    # Branch (centre) a staff member works at.
+    branch = models.ForeignKey('courses.Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='staff')
     mode = models.CharField(max_length=10, choices=[('online', 'Online'), ('classroom', 'Classroom')], blank=True)
     language = models.CharField(max_length=10, choices=[('en', 'English'), ('te', 'Telugu')], blank=True)
     trainer = models.ForeignKey('self', null=True, blank=True, on_delete=models.PROTECT, related_name='students')
@@ -38,7 +41,9 @@ class User(AbstractBaseUser, PermissionsMixin, Timestamped):
 
     class Meta:
         constraints = [models.UniqueConstraint(Lower('email'), name='unique_normalized_email'),
-                       models.UniqueConstraint(fields=['role'], condition=models.Q(role='admin'), name='single_platform_admin')]
+                       models.UniqueConstraint(fields=['role'], condition=models.Q(role='admin'), name='single_platform_admin'),
+                       models.UniqueConstraint(fields=['admission_number'], condition=~models.Q(admission_number=''),
+                                               name='unique_admission_number')]
 
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()

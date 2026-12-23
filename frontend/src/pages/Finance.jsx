@@ -20,7 +20,7 @@ export default function Finance() {
   const toast = useToast();
   useEffect(() => { if (user.role !== 'student') allPages('/batches/').then(setBatches).catch(error => toast(errorText(error), 'error')); }, [user.role]);
   if (user.role === 'student') return <FinanceDemo/>;
-  const tabs = [['Fee ledger', Receipt], ['Upload payments', Upload], ['Reports', FileText]];
+  const tabs = [['Fee ledger', Receipt], ['Upload sheet', Upload], ['Reports', FileText]];
   return <div className="finance-page">
     <PageHeader title="Finance" description="Batch fees, payments and dues. Uploads and new payments update the admin dashboard and reports immediately."/>
     <nav className="finance-tabs" aria-label="Finance sections">
@@ -29,7 +29,7 @@ export default function Finance() {
     </nav>
     {!batches ? <Loading/> : !batches.length ? <section className="panel"><Empty title="Create a batch first" description="Fees and payments are tracked per batch."/></section>
       : section === 'Fee ledger' ? <FeeLedger batches={batches}/>
-      : section === 'Upload payments' ? <PaymentUpload batches={batches} openLedger={() => setSection('Fee ledger')}/>
+      : section === 'Upload sheet' ? <UploadSection batches={batches} openLedger={() => setSection('Fee ledger')}/>
       : <Reports batches={batches}/>}
   </div>;
 }
@@ -83,8 +83,8 @@ function FeeLedger({ batches }) {
         {students.length ? <div className="table-wrap" tabIndex={0} role="region" aria-label="Student balances"><table><thead><tr>
           <th scope="col">Student</th><th scope="col">Fee</th><th scope="col">Paid</th><th scope="col">Pending</th><th scope="col">Status</th><th scope="col">Last payment</th><th scope="col">Actions</th>
         </tr></thead><tbody>{students.map(row => <tr key={row.student}>
-          <td><strong>{row.name}</strong><br/><small className="muted">{row.email}</small></td>
-          <td>{formatINR(row.fee)}{row.custom_fee && <><br/><small className="muted">Custom fee</small></>}</td>
+          <td><strong>{row.name}</strong><br/><small className="muted">{row.admission_number ? `${row.admission_number} · ` : ''}{row.email}</small></td>
+          <td>{formatINR(row.fee)}{row.registration_fee > 0 ? <><br/><small className="muted">incl. {formatINR(row.registration_fee)} reg fee</small></> : row.custom_fee && <><br/><small className="muted">Custom fee</small></>}</td>
           <td>{formatINR(row.paid)}</td><td><strong>{formatINR(row.pending)}</strong></td>
           <td><Badge tone={STATUS[row.status][1]}>{STATUS[row.status][0]}</Badge></td>
           <td>{row.last_payment || '—'}</td>
@@ -95,11 +95,11 @@ function FeeLedger({ batches }) {
       <section className="panel finance-panel">
         <h2>Payments</h2>
         {data.payments.length ? <div className="table-wrap" tabIndex={0} role="region" aria-label="Payments"><table><thead><tr>
-          <th scope="col">Date</th><th scope="col">Receipt</th><th scope="col">Student</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Actions</th>
+          <th scope="col">Date</th><th scope="col">Receipt</th><th scope="col">Student</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Reference</th><th scope="col">Paid to</th><th scope="col">Source</th><th scope="col">Actions</th>
         </tr></thead><tbody>{data.payments.map(payment => <tr key={payment.id}>
           <td>{payment.paid_on}</td><td>{payment.receipt}</td><td>{payment.student_name}</td><td><strong>{formatINR(payment.amount)}</strong></td>
-          <td>{payment.method_label}</td><td>{payment.reference || '—'}</td><td><Badge tone={payment.source === 'upload' ? 'info' : 'neutral'}>{payment.source === 'upload' ? 'File upload' : 'Manual'}</Badge></td>
-          <td className="finance-actions"><Button variant="ghost" onClick={() => receipt(payment, data.batch)}>Receipt</Button>
+          <td>{payment.method_label}</td><td>{payment.reference || '—'}</td><td>{payment.paid_to || '—'}</td><td><Badge tone={payment.source === 'upload' ? 'info' : 'neutral'}>{payment.source === 'upload' ? 'File upload' : 'Manual'}</Badge></td>
+          <td className="finance-actions">{payment.screenshot_url && <a className="btn btn-ghost" href={payment.screenshot_url} target="_blank" rel="noreferrer noopener">Screenshot</a>}<Button variant="ghost" onClick={() => receipt(payment, data.batch)}>Receipt</Button>
             {user.role === 'admin' && <ActionButton variant="ghost" confirm="Delete this payment? Balances and reports will change." success="Payment deleted."
               action={() => api.delete(`/finance/payments/${payment.id}/`)} onDone={reload}>Delete</ActionButton>}</td>
         </tr>)}</tbody></table></div> : <p className="muted">No payments recorded for this batch yet.</p>}
@@ -143,6 +143,56 @@ function PaymentModal({ batchId, student, close, onDone }) {
   </form></Modal>;
 }
 
+const ADMISSION_HEADERS = ['Name', 'Email', 'Phone', 'Month', 'Batch', 'Reg Fee', 'Total Amount', 'Paid', 'Pending',
+  'Payment Date', 'Payment Mode', 'Paid to', 'Payment Screenshots', 'Admission Number'];
+
+function UploadSection({ batches, openLedger }) {
+  const [format, setFormat] = useState('admissions');
+  return <>
+    <nav className="finance-tabs" aria-label="File format">
+      <Button variant={format === 'admissions' ? 'primary' : 'secondary'} aria-pressed={format === 'admissions'} onClick={() => setFormat('admissions')}>Admissions sheet</Button>
+      <Button variant={format === 'payments' ? 'primary' : 'secondary'} aria-pressed={format === 'payments'} onClick={() => setFormat('payments')}>Bank / payment statement</Button>
+    </nav>
+    {format === 'admissions' ? <AdmissionsUpload batches={batches} openLedger={openLedger}/> : <PaymentUpload batches={batches} openLedger={openLedger}/>}
+  </>;
+}
+
+function AdmissionsUpload({ batches, openLedger }) {
+  const [result, setResult] = useState(null);
+  const [failure, setFailure] = useState(null);
+  return <section className="panel finance-panel">
+    <h2>Upload admissions sheet</h2>
+    <p>Upload your admissions sheet as <strong>Excel (.xlsx) or CSV</strong> with these columns:</p>
+    <p className="sheet-columns">{ADMISSION_HEADERS.map(header => <code key={header}>{header}</code>)}</p>
+    <ul className="sheet-rules">
+      <li><strong>New students</strong> get an account and are added to the <strong>Batch</strong> and its course. The Admission Number and phone are saved on the student.</li>
+      <li><strong>Fee</strong> for the batch = Total Amount + Reg Fee.</li>
+      <li><strong>Paid</strong> is the total paid so far. Each upload records only the new amount since the last upload, dated by Payment Date (or the 1st of the Month). Re-upload the same sheet every month safely.</li>
+      <li><strong>Pending</strong> is checked against Total + Reg Fee − Paid; differences are listed as warnings.</li>
+      <li>If any row has an error, nothing is imported and every problem row is listed.</li>
+    </ul>
+    <Button variant="ghost" onClick={() => templateCsv('admissions-sheet-template.csv', [ADMISSION_HEADERS,
+      ['Asha Rao', 'asha@example.com', '+919876543210', 'Jan 2027', batches[0]?.title ?? 'Batch name', '5000', '35000', '15000', '25000',
+       today(), 'GPay', 'HDFC account', 'https://drive.google.com/…', 'DB-0001']])}><Download size={15}/>Download template</Button>
+    <FileForm label="Admissions sheet (.xlsx or .csv, up to 2 MB)" accept={SPREADSHEET_ACCEPT} button="Upload sheet" submit={async form => {
+      setResult(null); setFailure(null);
+      try { const { data } = await api.post('/finance/admissions/upload/', form); setResult(data); }
+      catch (error) {
+        const errors = error.response?.data?.errors;
+        if (Array.isArray(errors)) { setFailure(errors); return; }
+        throw error;
+      }
+    }}/>
+    {failure && <div className="sheet-errors" role="alert"><strong>Nothing was imported. Fix these rows and upload again:</strong>
+      <ul>{failure.map(message => <li key={message}>{message}</li>)}</ul></div>}
+    {result && <div className="info-banner" role="status"><FileSpreadsheet size={22}/><div>
+      <strong>{result.rows} rows processed · {result.payments} new payments · {formatINR(result.amount)}</strong>
+      <p>{result.students_created} new students · {result.enrolled} added to batches · {result.fees_updated} fees set · {result.unchanged} unchanged. <Button variant="ghost" onClick={openLedger}>Open fee ledger</Button></p>
+      {result.warnings.length > 0 && <details open><summary>{result.warnings.length} warnings</summary><ul>{result.warnings.map(message => <li key={message}>{message}</li>)}</ul></details>}
+    </div></div>}
+  </section>;
+}
+
 function PaymentUpload({ batches, openLedger }) {
   const [result, setResult] = useState(null);
   return <section className="panel finance-panel">
@@ -174,12 +224,13 @@ function PaymentUpload({ batches, openLedger }) {
 function Reports({ batches }) {
   const catalog = useApi('/finance/reports/catalog/');
   const [kind, setKind] = useState('batch-summary');
-  const [filters, setFilters] = useState({ course: '', batch: '', date_from: '', date_to: '' });
+  const [filters, setFilters] = useState({ branch: '', course: '', batch: '', date_from: '', date_to: '' });
+  const branchList = useApi('/branches/');
   const query = useMemo(() => new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString(), [filters]);
   const preview = useApi(`/finance/reports/${kind}/?${query}`);
   const toast = useToast();
   const courses = [...new Map(batches.map(batch => [batch.course, batch.course_title])).entries()];
-  const set = (key, value) => setFilters(current => ({ ...current, [key]: value, ...(key === 'course' ? { batch: '' } : {}) }));
+  const set = (key, value) => setFilters(current => ({ ...current, [key]: value, ...(['course', 'branch'].includes(key) ? { batch: '' } : {}) }));
   const save = format => download(`/finance/reports/${kind}/?${query}${query ? '&' : ''}format=${format}`, `${kind}.${format}`)
     .catch(error => toast(errorText(error), 'error'));
   return <>
@@ -189,10 +240,13 @@ function Reports({ batches }) {
         className={`report-option ${kind === report.id ? 'active' : ''}`} aria-pressed={kind === report.id} onClick={() => setKind(report.id)}>
         <FileText size={18}/><span>{report.title}</span></button>)}</div>
       <div className="form-grid four">
+        {(branchList.data ?? []).length > 0 && <Field label="Branch"><select value={filters.branch} onChange={event => set('branch', event.target.value)}>
+          <option value="">All branches</option>{branchList.data.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}<option value="-1">No branch</option></select></Field>}
         <Field label="Course"><select value={filters.course} onChange={event => set('course', event.target.value)}>
           <option value="">All courses</option>{courses.map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></Field>
         <Field label="Batch"><select value={filters.batch} onChange={event => set('batch', event.target.value)}>
           <option value="">All batches</option>{batches.filter(batch => !filters.course || String(batch.course) === filters.course)
+            .filter(batch => !filters.branch || String(batch.branch ?? -1) === filters.branch)
             .map(batch => <option key={batch.id} value={batch.id}>{batch.title}</option>)}</select></Field>
         <Field label="Paid from"><input type="date" value={filters.date_from} onChange={event => set('date_from', event.target.value)}/></Field>
         <Field label="Paid to"><input type="date" value={filters.date_to} onChange={event => set('date_to', event.target.value)}/></Field>

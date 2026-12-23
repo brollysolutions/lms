@@ -13,6 +13,7 @@ from accounts.models import User
 from assignments.models import Assignment
 from certificates.models import Certificate
 from courses.models import Batch, BatchMembership, Course, CourseEnrollment
+from django.db.models import Sum
 from finance.models import BatchFee, FeePayment
 from submissions.models import Submission
 
@@ -190,11 +191,11 @@ class FinanceTests(BaseCase):
         self.assertEqual(ledger['batch']['billed'], 50000.0)
 
         preview = self.api.get('/api/finance/reports/student-dues/').data
-        self.assertEqual(preview['rows'][0][0], 'Ravi Kumar')
+        self.assertEqual(preview['rows'][0][1], 'Ravi Kumar')
         workbook = self.api.get('/api/finance/reports/batch-summary/?format=xlsx')
         sheet = load_workbook(io.BytesIO(workbook.content)).active
         self.assertEqual(sheet['A2'].value, 'DM Jan 2027')
-        self.assertEqual(sheet['H2'].value, 12000)
+        self.assertEqual(sheet['I2'].value, 12000)
         gst = self.api.get('/api/finance/reports/gst-summary/').data
         self.assertEqual(gst['rows'][0][1:3], [12000.0, 10169.49])
         self.assertEqual(self.api.get('/api/finance/reports/payment-register/?format=pdf')['Content-Type'], 'application/pdf')
@@ -432,3 +433,114 @@ class AdmissionTeamScopeTests(BaseCase):
         self.as_user(self.admin)
         self.api.patch(f'/api/courses/{self.course2.pk}/', {'description': 'x'})
         self.assertEqual(self.course2.admission_team.count(), 2)
+
+
+class AdmissionsSheetTests(BaseCase):
+    HEADERS = ['Name', 'Email', 'Phone', 'Month', 'Batch', 'Reg Fee', 'Total Amount', 'Paid', 'Pending',
+               'Payment Date', 'Payment Mode', 'Paid to', 'Payment Screenshots', 'Admission Number']
+
+    def upload(self, rows, user=None):
+        self.as_user(user or self.sales)
+        return self.api.post('/api/finance/admissions/upload/', {'file': xlsx([self.HEADERS, *rows], 'admissions.xlsx')},
+                             format='multipart')
+
+    def test_sheet_creates_students_fees_and_payments_and_reupload_is_safe(self):
+        from datetime import date
+        rows = [
+            ['Kiran Kumar', 'KIRAN@test.com', '+919876543210', 'Dec 2026', 'DM Jan 2027', 5000, 35000, 15000, 25000,
+             '', 'GPay', 'HDFC current a/c', 'https://drive.google.com/file/d/abc', 'DB-001'],
+            ['Asha Rao', 'learner@test.com', '', 'November', 'DM Jan 2027', '5,000', '35,000', '40,000', 0,
+             '05-11-2026', 'Bank Transfer', 'Lokesh', '', 'DB-002'],
+        ]
+        response = self.upload(rows)
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual((response.data['students_created'], response.data['payments'], response.data['amount']), (1, 2, 55000.0))
+        self.assertEqual(response.data['warnings'], [])
+        kiran = User.objects.get(email='kiran@test.com')
+        self.assertEqual((kiran.admission_number, kiran.phone), ('DB-001', '+919876543210'))
+        self.assertTrue(BatchMembership.objects.filter(batch=self.batch, student=kiran).exists())
+        self.assertTrue(CourseEnrollment.objects.filter(course=self.course, student=kiran).exists())
+        fee = kiran.fees.get(batch=self.batch)
+        self.assertEqual((fee.amount, fee.registration_fee), (Decimal('40000'), Decimal('5000')))
+        payment = FeePayment.objects.get(student=kiran)
+        self.assertEqual((payment.amount, payment.paid_on, payment.method, payment.paid_to),
+                         (Decimal('15000'), date(2026, 12, 1), 'upi', 'HDFC current a/c'))
+        self.assertEqual(payment.screenshot_url, 'https://drive.google.com/file/d/abc')
+        self.assertEqual(FeePayment.objects.get(student=self.student).paid_on, date(2026, 11, 5))
+
+        # Same sheet again: nothing new. Then Kiran pays 10,000 more in January.
+        again = self.upload(rows)
+        self.assertEqual((again.data['payments'], again.data['unchanged']), (0, 2))
+        rows[0][3], rows[0][7], rows[0][8] = 'Jan 2027', 25000, 15000
+        later = self.upload(rows)
+        self.assertEqual((later.data['payments'], later.data['amount']), (1, 10000.0))
+        self.assertEqual(FeePayment.objects.filter(student=kiran).aggregate(total=Sum('amount'))['total'], Decimal('25000'))
+        self.assertEqual(FeePayment.objects.filter(student=kiran).latest('paid_on').paid_on, date(2027, 1, 1))
+        ledger = {row['email']: row for row in self.api.get(f'/api/finance/batches/{self.batch.pk}/').data['students']}
+        self.assertEqual((ledger['kiran@test.com']['pending'], ledger['kiran@test.com']['registration_fee']), (15000.0, 5000.0))
+        self.assertEqual(ledger['learner@test.com']['status'], 'paid')
+
+    def test_errors_are_listed_per_row_and_nothing_is_imported(self):
+        User.objects.create_user('other@test.com', name='Other', admission_number='DB-009')
+        response = self.upload([
+            ['A', 'a@test.com', '', 'Smarch', 'DM Jan 2027', 0, 100, 10, '', '', 'UPI', '', '', ''],
+            ['B', 'b@test.com', '', '', 'No such batch', 0, 100, 10, '', '', '', '', '', ''],
+            ['C', 'c@test.com', '', '', 'DM Jan 2027', 0, 100, 10, '', '', '', '', 'not a link', ''],
+            ['D', 'd@test.com', '', '', 'DM Jan 2027', 0, 100, 10, '', '', '', '', '', 'DB-009'],
+            ['E', 'trainer@test.com', '', '', 'DM Jan 2027', 0, 100, 10, '', '', '', '', '', ''],
+        ])
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(len(response.data['errors']), 5)
+        self.assertTrue(all(error.startswith(f'Row {n}:') for n, error in zip(range(2, 7), response.data['errors'])))
+        self.assertFalse(User.objects.filter(email__in=['a@test.com', 'b@test.com']).exists())
+        self.assertFalse(FeePayment.objects.exists())
+
+    def test_warnings_and_scope(self):
+        FeePayment.objects.create(batch=self.batch, student=self.student, amount=Decimal('20000'), paid_on='2026-10-01')
+        response = self.upload([['Asha Rao', 'learner@test.com', '', '', 'DM Jan 2027', 0, 35000, 10000, 999,
+                                 '', 'Cheque', '', '', '']])
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['payments'], 0)
+        self.assertEqual(len(response.data['warnings']), 2)  # Paid went down; Pending disagrees
+        sales2 = User.objects.create_user('sales2@test.com', role='sales', name='Sales Two')
+        denied = self.upload([['Asha Rao', 'learner@test.com', '', '', 'DM Jan 2027', 0, 35000, 30000, '', '', '', '', '', '']], sales2)
+        self.assertEqual(denied.status_code, 400)
+        self.assertIn('was not found among your batches', str(denied.data))
+
+
+class BranchTests(BaseCase):
+    def test_branch_wise_dashboard_staff_counts_and_report(self):
+        from datetime import date
+        from courses.models import Branch
+        self.as_user(self.sales)
+        self.assertEqual(self.api.post('/api/branches/', {'name': 'Ameerpet'}, format='json').status_code, 403)
+        self.as_user(self.admin)
+        ameerpet = self.api.post('/api/branches/', {'name': 'Ameerpet', 'city': 'Hyderabad'}, format='json').data
+        kphb = self.api.post('/api/branches/', {'name': 'KPHB', 'city': 'Hyderabad'}, format='json').data
+        self.assertEqual(self.api.post('/api/branches/', {'name': 'ameerpet'}, format='json').status_code, 400)
+        self.assertEqual(self.api.patch(f'/api/batches/{self.batch.pk}/', {'branch': ameerpet['id']}, format='json').status_code, 200)
+        other = Batch.objects.create(course=self.course, trainer=self.trainer, title='DM KPHB', branch_id=kphb['id'])
+        late = User.objects.create_user('late@test.com', name='Late')
+        BatchMembership.objects.create(batch=other, student=late, joined_on=date.today())
+        BatchFee.objects.create(batch=self.batch, amount=Decimal('30000'))
+        BatchFee.objects.create(batch=other, amount=Decimal('20000'))
+        FeePayment.objects.create(batch=self.batch, student=self.student, amount=Decimal('10000'), paid_on='2026-12-01')
+        sales2 = User.objects.create_user('sales2@test.com', role='sales', name='Sales Two')
+        for member, branch in [(self.sales, ameerpet), (sales2, ameerpet), (self.trainer, kphb)]:
+            response = self.api.patch(f'/api/staff/{member.pk}/', {'branch': branch['id']}, format='json')
+            self.assertEqual(response.status_code, 200, response.data)
+        branches = {row['name']: row for row in self.api.get('/api/branches/').data}
+        self.assertEqual((branches['Ameerpet']['sales_count'], branches['KPHB']['batch_count']), (2, 1))
+
+        data = self.api.get('/api/finance/dashboard/').data
+        rows = {row['name']: row for row in data['branches']}
+        self.assertEqual((rows['Ameerpet']['sales_team'], rows['Ameerpet']['received'], rows['Ameerpet']['pending']), (2, 10000.0, 20000.0))
+        self.assertEqual((rows['KPHB']['trainers'], rows['KPHB']['students'], rows['KPHB']['admissions_this_month']), (1, 1, 1))
+        only = self.api.get('/api/finance/dashboard/', {'branch': kphb['id']}).data
+        self.assertEqual((only['kpis']['billed'], [row['title'] for row in only['batches']]), (20000.0, ['DM KPHB']))
+        report = self.api.get('/api/finance/reports/branch-summary/').data
+        self.assertEqual(report['headers'][:3], ['Branch', 'Admission Team', 'Trainers'])
+        self.assertEqual({row[0] for row in report['rows']}, {'Ameerpet', 'KPHB'})
+
+        self.as_user(self.sales)
+        self.assertEqual(self.api.patch(f'/api/staff/{self.trainer.pk}/', {'branch': ameerpet['id']}, format='json').status_code, 400)

@@ -4,9 +4,9 @@ import { LayoutDashboard, Users, BookOpen, Layers, FileText, BarChart3, FileBarC
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui';
 import { appPath } from '../utils/paths';
-import { Award, MessageCircle, Wallet } from 'lucide-react';
+import { Award, Building2, MessageCircle, Wallet } from 'lucide-react';
 const trainerLinks = [['/classroom','Class recordings',BookOpen],['/dashboard', 'Overview', LayoutDashboard], ['/batches','My batches',Layers], ['/students','Students',Users], ['/courses','Courses',BookOpen], ['/topics','Topics',Layers], ['/materials','Study materials',FileText], ['/performance','Student performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/leaderboard','Leaderboard',Trophy]];
-const managerLinks = [['/dashboard','Overview',LayoutDashboard],['/team','Team access',Users],['/mentors','Mentor assignments',Users],['/students','Students',Users],['/courses','Courses',BookOpen],['/batches','Batches',Layers],['/performance','Student performance',BarChart3]];
+const managerLinks = [['/dashboard','Overview',LayoutDashboard],['/branches','Branches',Building2],['/team','Team access',Users],['/mentors','Mentor assignments',Users],['/students','Students',Users],['/courses','Courses',BookOpen],['/batches','Batches',Layers],['/performance','Student performance',BarChart3]];
 const studentLinks = [['/classroom','My classroom',BookOpen],['/dashboard','Overview',LayoutDashboard], ['/performance','My performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/learning-path','Learning path',Route], ['/leaderboard','Leaderboard',Trophy]];
 export default function AppLayout() {
   const { user, logout } = useAuth(); const toast = useToast();
@@ -41,7 +41,7 @@ export default function AppLayout() {
     : user.role==='student'
     ? [['Workspace',['/dashboard']],['Your learning',['/classroom']],['Your progress',['/performance','/reports','/learning-path','/leaderboard']]]
     : user.role==='mentor' ? [['Workspace',['/dashboard']]]
-    : [['Workspace',['/dashboard']],['People & courses',['/team','/mentors','/students','/courses','/batches','/topics','/materials']],['Learning outcomes',['/classroom','/performance','/reports']]];
+    : [['Workspace',['/dashboard']],['People & courses',['/branches','/team','/mentors','/students','/courses','/batches','/topics','/materials']],['Learning outcomes',['/classroom','/performance','/reports']]];
   const financeLabel = user.role === 'student' ? 'Course store demo' : 'Finance';
   const hasFinance = ['admin', 'sales', 'student'].includes(user.role);
   const hasChat = ['admin', 'trainer', 'student'].includes(user.role);

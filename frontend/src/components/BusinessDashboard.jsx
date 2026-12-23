@@ -32,9 +32,10 @@ function DataBar({ value, tone = 'received' }) {
 export default function BusinessDashboard() {
   const [course, setCourse] = useState('');
   const [batch, setBatch] = useState('');
-  const query = new URLSearchParams(Object.entries({ course, batch }).filter(([, value]) => value)).toString();
+  const [branch, setBranch] = useState('');
+  const query = new URLSearchParams(Object.entries({ course, batch, branch }).filter(([, value]) => value)).toString();
   const { data, loading, error, reload } = useApi(`/finance/dashboard/?${query}`);
-  const options = useMemo(() => data?.filters ?? { courses: [], batches: [] }, [data?.filters]);
+  const options = useMemo(() => data?.filters ?? { courses: [], batches: [], branches: [] }, [data?.filters]);
   if (error) return <ErrorState message={error} retry={reload}/>;
   if (!data) return <Loading/>;
   const k = data.kpis;
@@ -43,17 +44,23 @@ export default function BusinessDashboard() {
   const perfRows = rows.filter(row => row.average_score != null).map(row => ({ ...row, name: trim(row.title) }));
   const share = [{ name: 'Received', value: k.received, key: 'received' }, { name: 'Pending', value: k.pending, key: 'pending' }].filter(item => item.value > 0);
   const pick = row => { setCourse(''); setBatch(batch === String(row.id) ? '' : String(row.id)); };
+  const pickBranch = row => { setBatch(''); const id = String(row.id ?? -1); setBranch(branch === id ? '' : id); };
+  const branchRows = (data.branches ?? []).map(row => ({ ...row, label: trim(row.name, 18) }));
+  const showBranches = (options.branches ?? []).length > 0;
 
   return <div className="bi-dashboard" aria-busy={loading || undefined}>
     <div className="bi-bar">
       <div><h2>Business overview</h2><p>Fee collections and performance by batch · updates as payments are recorded or uploaded</p></div>
       <div className="bi-slicers" role="group" aria-label="Dashboard filters">
+        {showBranches && <label>Branch<select value={branch} onChange={event => { setBranch(event.target.value); setBatch(''); }}>
+          <option value="">All branches</option>{options.branches.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          <option value="-1">No branch</option></select></label>}
         <label>Course<select value={course} onChange={event => { setCourse(event.target.value); setBatch(''); }}>
           <option value="">All courses</option>{options.courses.map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
         <label>Batch<select value={batch} onChange={event => setBatch(event.target.value)}>
-          <option value="">All batches</option>{options.batches.filter(item => !course || String(item.course) === course)
+          <option value="">All batches</option>{options.batches.filter(item => (!course || String(item.course) === course) && (!branch || String(item.branch ?? -1) === branch))
             .map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
-        {(course || batch) && <button type="button" className="bi-clear" onClick={() => { setCourse(''); setBatch(''); }}><X size={14}/>Clear</button>}
+        {(course || batch || branch) && <button type="button" className="bi-clear" onClick={() => { setCourse(''); setBatch(''); setBranch(''); }}><X size={14}/>Clear</button>}
       </div>
     </div>
 
@@ -67,6 +74,39 @@ export default function BusinessDashboard() {
       <Tile icon={Award} label="Certificates" value={k.certificates} note="Valid certificates issued"/>
       <Tile icon={Users} label="Active batches" value={k.active_batches} note={`of ${k.batches} in view`}/>
     </div>
+
+    {showBranches && branchRows.length > 0 && <div className="bi-grid">
+      <Visual title="Branch-wise collections" subtitle="Received and pending fees per branch · select a bar to filter" className="span-2">
+        <div className="bi-chart"><ResponsiveContainer width="100%" height="100%">
+          <BarChart data={branchRows} margin={{ top: 8, right: 8, left: 4, bottom: 0 }} barCategoryGap="32%">
+            <CartesianGrid vertical={false} stroke="var(--border)"/>
+            <XAxis dataKey="label" tick={tick} axisLine={false} tickLine={false} interval={0}/>
+            <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={formatCompactINR} width={64}/>
+            <Tooltip formatter={money} cursor={{ fill: 'var(--surface-subtle)' }}/>
+            <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} formatter={legendText}/>
+            <Bar dataKey="received" name="Received" stackId="fees" fill="var(--bi-received)" stroke="var(--bi-gap)" strokeWidth={2} onClick={pickBranch} cursor="pointer"/>
+            <Bar dataKey="pending" name="Pending" stackId="fees" fill="var(--bi-pending)" stroke="var(--bi-gap)" strokeWidth={2} radius={[4, 4, 0, 0]} onClick={pickBranch} cursor="pointer"/>
+          </BarChart></ResponsiveContainer></div>
+      </Visual>
+      <Visual title="Branch team & admissions" subtitle="Admission Team size and new students this month">
+        <ol className="bi-list">{branchRows.map(row => <li key={row.id ?? 'none'}>
+          <span><strong>{row.name}</strong><small>{row.sales_team} Admission Team · {row.trainers} trainers · {row.students} students</small></span>
+          <em>{row.admissions_this_month} new</em></li>)}</ol>
+      </Visual>
+    </div>}
+
+    {showBranches && branchRows.length > 0 && <section className="bi-visual">
+      <header><h3>Branch matrix</h3><p>Select a branch to filter the dashboard</p></header>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Branch matrix"><table className="bi-table"><thead><tr>
+        <th scope="col">Branch</th><th scope="col">Admission Team</th><th scope="col">Batches</th><th scope="col">Students</th><th scope="col">New this month</th>
+        <th scope="col">Billed</th><th scope="col">Received</th><th scope="col">Pending</th><th scope="col">Collection</th><th scope="col">Avg score</th><th scope="col">Pass rate</th>
+      </tr></thead><tbody>{branchRows.map(row => <tr key={row.id ?? 'none'} className={branch === String(row.id ?? -1) ? 'selected' : undefined}>
+        <td><button type="button" className="bi-row-button" onClick={() => pickBranch(row)} aria-pressed={branch === String(row.id ?? -1)}>{row.name}</button></td>
+        <td>{row.sales_team}</td><td>{row.active_batches}/{row.batches}</td><td>{row.students}</td><td>{row.admissions_this_month}</td>
+        <td>{formatINR(row.billed)}</td><td>{formatINR(row.received)}</td><td className={row.pending ? 'bi-pending-text' : undefined}>{formatINR(row.pending)}</td>
+        <td><DataBar value={row.collection_rate}/></td><td><DataBar value={row.average_score} tone="score"/></td><td><DataBar value={row.pass_rate} tone="pass"/></td>
+      </tr>)}</tbody></table></div>
+    </section>}
 
     <div className="bi-grid">
       <Visual title="Received vs pending by batch" subtitle="Select a bar to filter the dashboard to that batch" className="span-2">

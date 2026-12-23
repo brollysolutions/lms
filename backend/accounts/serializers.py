@@ -71,13 +71,20 @@ class StudentUpdateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Only admin and Admission Team can assign mentors.')
         return value
 
+    def validate_admission_number(self, value):
+        value = value.strip()
+        if value and User.objects.filter(admission_number=value).exclude(pk=getattr(self.instance, 'pk', None)).exists():
+            raise serializers.ValidationError('This admission number already belongs to another student.')
+        return value
+
     class Meta:
         model = User
-        fields = ['id', 'email', 'name', 'is_active', 'bio', 'created_at', 'mentor', 'mentor_name', 'phone', 'mode', 'language', 'has_password']
+        fields = ['id', 'email', 'name', 'is_active', 'bio', 'created_at', 'mentor', 'mentor_name', 'phone', 'mode', 'language',
+                  'admission_number', 'has_password']
         read_only_fields = ['id', 'email', 'created_at']
 
     def validate(self, attrs):
-        if {'phone', 'mode', 'language'} & attrs.keys() and self.context['request'].user.role not in ('admin', 'sales'):
+        if {'phone', 'mode', 'language', 'admission_number'} & attrs.keys() and self.context['request'].user.role not in ('admin', 'sales'):
             raise serializers.ValidationError('Only admin and Admission Team can edit these profile fields.')
         return attrs
 
@@ -98,6 +105,11 @@ class ChangePasswordSerializer(serializers.Serializer):
     password = serializers.CharField(min_length=10, max_length=128, trim_whitespace=False, write_only=True)
 
 
+def branch_queryset():
+    from courses.models import Branch
+    return Branch.objects.filter(is_active=True)
+
+
 def course_queryset():
     from courses.models import Course
     return Course.objects.all()
@@ -109,6 +121,8 @@ class StaffSerializer(serializers.ModelSerializer):
     courses = serializers.PrimaryKeyRelatedField(source='admission_courses', many=True, required=False,
                                                  queryset=course_queryset())
     course_titles = serializers.SerializerMethodField()
+    branch = serializers.PrimaryKeyRelatedField(queryset=branch_queryset(), allow_null=True, required=False)
+    branch_name = serializers.CharField(source='branch.name', read_only=True, default=None)
 
     def get_course_titles(self, user):
         return [course.title for course in user.admission_courses.all()] if user.role == 'sales' else []
@@ -133,11 +147,14 @@ class StaffSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'name', 'email', 'role', 'is_active', 'bio', 'created_at', 'password', 'courses', 'course_titles']
+        fields = ['id', 'name', 'email', 'role', 'is_active', 'bio', 'created_at', 'password', 'courses', 'course_titles',
+                  'branch', 'branch_name']
         read_only_fields = ['id', 'created_at']
 
     def validate(self, attrs):
         actor = self.context['request'].user
+        if 'branch' in attrs and actor.role != 'admin':
+            raise serializers.ValidationError('Only the admin assigns staff to branches.')
         if 'courses' not in self.initial_data:
             attrs.pop('admission_courses', None)
         elif actor.role != 'admin':

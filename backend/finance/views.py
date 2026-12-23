@@ -17,7 +17,7 @@ from core.models import audit
 from core.spreadsheets import parse_date, read_table, table_response
 from courses.models import Batch, BatchMembership
 from .models import BatchFee, FeePayment, PAYMENT_METHODS, StudentFee
-from .services import (METHOD_LABELS, batch_summary, dashboard, filtered_batches, filtered_payments,
+from .services import (METHOD_LABELS, batch_summary, branch_summary, dashboard, filtered_batches, filtered_payments,
                        method_split, monthly_collections, student_ledger)
 
 METHOD_ALIASES = {**{key: key for key, _ in PAYMENT_METHODS}, **{label.lower(): key for key, label in PAYMENT_METHODS},
@@ -28,6 +28,7 @@ METHOD_ALIASES = {**{key: key for key, _ in PAYMENT_METHODS}, **{label.lower(): 
 class FinanceFilter(serializers.Serializer):
     course = serializers.IntegerField(required=False, min_value=1)
     batch = serializers.IntegerField(required=False, min_value=1)
+    branch = serializers.IntegerField(required=False, min_value=-1)  # -1 = batches without a branch
     date_from = serializers.DateField(required=False)
     date_to = serializers.DateField(required=False)
 
@@ -101,6 +102,7 @@ def payment_data(payment):
         'student_name': payment.student.name, 'amount': float(payment.amount), 'paid_on': payment.paid_on,
         'method': payment.method, 'method_label': METHOD_LABELS.get(payment.method, payment.method),
         'reference': payment.reference, 'note': payment.note, 'source': payment.source,
+        'paid_to': payment.paid_to, 'screenshot_url': payment.screenshot_url,
         'recorded_by': payment.recorded_by.name if payment.recorded_by else None,
     }
 
@@ -251,6 +253,7 @@ def gst_split(amount):
 
 
 REPORTS = {
+    'branch-summary': 'Branch-wise summary',
     'batch-summary': 'Batch-wise collections and performance',
     'student-dues': 'Student dues (outstanding fees)',
     'payment-register': 'Payment register',
@@ -262,31 +265,43 @@ REPORTS = {
 
 def build_report(kind, filters, user=None):
     batches = filtered_batches(filters, user)
-    if kind == 'batch-summary':
+    if kind == 'branch-summary':
+        summary, ledger = batch_summary(batches, filters)
+        headers = ['Branch', 'Admission Team', 'Trainers', 'Batches', 'Active batches', 'Students', 'Admissions this month',
+                   'Total billed', 'Received', 'Pending', 'Collection %', 'Average score %', 'Pass rate %', 'Certificates']
+        blank = lambda value: '' if value is None else value
+        rows = [[r['name'], r['sales_team'], r['trainers'], r['batches'], r['active_batches'], r['students'],
+                 r['admissions_this_month'], r['billed'], r['received'], r['pending'], blank(r['collection_rate']),
+                 blank(r['average_score']), blank(r['pass_rate']), r['certificates']]
+                for r in branch_summary(summary, ledger, user)]
+    elif kind == 'batch-summary':
         summary, _ = batch_summary(batches, filters)
-        headers = ['Batch', 'Course', 'Trainer', 'Status', 'Students', 'Fee per student', 'Total billed', 'Received',
+        headers = ['Batch', 'Branch', 'Course', 'Trainer', 'Status', 'Students', 'Fee per student', 'Total billed', 'Received',
                    'Pending', 'Collection %', 'Fully paid', 'Unpaid', 'Average score %', 'Pass rate %', 'Certificates']
-        rows = [[r['title'], r['course_title'], r['trainer_name'], 'Active' if r['is_active'] else 'Archived', r['students'],
+        rows = [[r['title'], r['branch_name'] or '', r['course_title'], r['trainer_name'], 'Active' if r['is_active'] else 'Archived', r['students'],
                  r['fee'], r['billed'], r['received'], r['pending'], r['collection_rate'] if r['collection_rate'] is not None else '',
                  r['paid_students'], r['unpaid_students'], r['average_score'] if r['average_score'] is not None else '',
                  r['pass_rate'] if r['pass_rate'] is not None else '', r['certificates']] for r in summary]
         if summary:
-            rows.append(['TOTAL', '', '', '', sum(r['students'] for r in summary), '', round(sum(r['billed'] for r in summary), 2),
+            rows.append(['TOTAL', '', '', '', '', sum(r['students'] for r in summary), '', round(sum(r['billed'] for r in summary), 2),
                          round(sum(r['received'] for r in summary), 2), round(sum(r['pending'] for r in summary), 2),
                          '', sum(r['paid_students'] for r in summary), sum(r['unpaid_students'] for r in summary), '', '',
                          sum(r['certificates'] for r in summary)])
     elif kind == 'student-dues':
         ledger, _, _ = student_ledger(batches, filters)
-        headers = ['Student', 'Email', 'Phone', 'Batch', 'Course', 'Fee', 'Paid', 'Pending', 'Status', 'Last payment']
-        rows = [[r['name'], r['email'], r['phone'], r['batch_title'], r['course_title'], r['fee'], r['paid'], r['pending'],
+        headers = ['Admission No.', 'Student', 'Email', 'Phone', 'Batch', 'Course', 'Reg fee', 'Fee', 'Paid', 'Pending', 'Status', 'Last payment']
+        rows = [[r['admission_number'], r['name'], r['email'], r['phone'], r['batch_title'], r['course_title'], r['registration_fee'],
+                 r['fee'], r['paid'], r['pending'],
                  r['status'].replace('_', ' ').title(), r['last_payment'].isoformat() if r['last_payment'] else '']
                 for r in sorted(ledger, key=lambda r: -r['pending'])]
     elif kind == 'payment-register':
         payments = filtered_payments(batches, filters).select_related('student', 'batch__course', 'recorded_by').order_by('paid_on', 'id')
-        headers = ['Date', 'Receipt', 'Student', 'Email', 'Batch', 'Course', 'Method', 'Reference', 'Amount', 'Source', 'Recorded by', 'Note']
-        rows = [[p.paid_on.isoformat(), f'RCPT-{p.pk:06d}', p.student.name, p.student.email, p.batch.title, p.batch.course.title,
-                 METHOD_LABELS.get(p.method, p.method), p.reference, float(p.amount), p.get_source_display(),
-                 p.recorded_by.name if p.recorded_by else '', p.note] for p in payments]
+        headers = ['Date', 'Receipt', 'Admission No.', 'Student', 'Email', 'Batch', 'Course', 'Method', 'Reference', 'Amount',
+                   'Paid to', 'Screenshot', 'Source', 'Recorded by', 'Note']
+        rows = [[p.paid_on.isoformat(), f'RCPT-{p.pk:06d}', p.student.admission_number, p.student.name, p.student.email,
+                 p.batch.title, p.batch.course.title, METHOD_LABELS.get(p.method, p.method), p.reference, float(p.amount),
+                 p.paid_to, p.screenshot_url, p.get_source_display(), p.recorded_by.name if p.recorded_by else '', p.note]
+                for p in payments]
     elif kind == 'monthly-collections':
         headers = ['Month', 'Payments', 'Amount']
         rows = [[r['label'], r['payments'], r['amount']] for r in monthly_collections(batches, filters, months=0)]
@@ -326,6 +341,21 @@ def pdf_table(title, subtitle, headers, rows):
     SimpleDocTemplate(buffer, pagesize=landscape(A4), title=title, leftMargin=24, rightMargin=24).build(story)
     buffer.seek(0)
     return buffer
+
+
+class AdmissionsUploadView(APIView):
+    """Upload the admissions sheet: creates students, enrols them, sets fees and records new payments."""
+    permission_classes = [IsManager]
+    parser_classes = [MultiPartParser]
+
+    def post(self, request):
+        from .admissions import import_admissions
+        batch = None
+        if request.data.get('batch'):
+            batch = visible_batches(request.user).filter(pk=request.data['batch']).first() if str(request.data['batch']).isdigit() else None
+            if batch is None:
+                raise serializers.ValidationError({'batch': 'Select a valid batch.'})
+        return Response(import_admissions(request.FILES.get('file'), request.user, batch), status=201)
 
 
 class FinanceReportView(APIView):

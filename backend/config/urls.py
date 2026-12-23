@@ -5,7 +5,7 @@ from accounts.views import (
     AccessRefreshView, ChangePasswordView, LoginView, LogoutView, MentorDashboardView,
     MentorDirectoryView, ProfileView, StaffViewSet, StudentViewSet,
 )
-from courses.views import CourseViewSet, TopicViewSet, BatchViewSet
+from courses.views import BatchViewSet, BranchViewSet, CourseViewSet, TopicViewSet
 from materials.views import MaterialViewSet
 from assignments.views import AssignmentViewSet
 from submissions.views import SubmissionViewSet
@@ -19,13 +19,14 @@ from lms.chat import ChatAttachment, ChatDirectory, ChatMessages
 from certificates.views import (CertificateBulkIssueView, CertificateCandidatesView, CertificateClaimView, CertificateEligibilityView, CertificateListView,
                                 CertificateRevokeView, CertificateTemplatePreviewView, CertificateTemplateView,
                                 PublicCertificateImageView, PublicCertificatePdfView, PublicCertificateView)
-from finance.views import (BatchLedgerView, FinanceDashboardView, FinanceReportView, PaymentDetailView,
+from finance.views import (AdmissionsUploadView, BatchLedgerView, FinanceDashboardView, FinanceReportView, PaymentDetailView,
                            PaymentListView, PaymentUploadView, StudentFeeView)
 
 router = DefaultRouter()
 router.register('admin/students', StudentViewSet, basename='students')
 router.register('staff', StaffViewSet, basename='staff')
 router.register('batches', BatchViewSet, basename='batches')
+router.register('branches', BranchViewSet, basename='branches')
 router.register('courses', CourseViewSet, basename='courses')
 router.register('topics', TopicViewSet, basename='topics')
 router.register('materials', MaterialViewSet, basename='materials')
@@ -51,6 +52,7 @@ urlpatterns = [
     path('api/finance/batches/<int:pk>/student-fee/', StudentFeeView.as_view()),
     path('api/finance/payments/', PaymentListView.as_view()),
     path('api/finance/payments/upload/', PaymentUploadView.as_view()),
+    path('api/finance/admissions/upload/', AdmissionsUploadView.as_view()),
     path('api/finance/payments/<int:pk>/', PaymentDetailView.as_view()),
     path('api/finance/reports/<str:kind>/', FinanceReportView.as_view()),
     path('api/chat/', ChatDirectory.as_view()),

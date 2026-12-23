@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 import Finance from './pages/Finance';
 import Chat from './pages/Chat';
 import CertificatesPage, { PublicCertificate } from './pages/Certificates';
+import BranchesPage from './pages/admin/Branches';
 import { MentorAssignments } from './pages/Mentors';
 import { StudentsPage, CoursesPage } from './pages/admin/Management';
 import { StaffPage, BatchesPage } from './pages/admin/TeamBatches';
@@ -22,7 +23,7 @@ export default function App(){return <BrowserRouter basename={APP_BASE_PATH}><Au
     <Route element={<Protected role="admin"/>}><Route path="admin" element={<Navigate to="/dashboard" replace/>}/></Route>
     <Route index element={<Navigate to="/dashboard" replace/>}/><Route path="dashboard" element={<Dashboard/>}/><Route element={<Protected role={['admin','trainer','student']}/> }><Route path="classroom" element={<Classroom/>}/></Route><Route path="performance" element={<PerformancePage/>}/><Route path="reports" element={<ReportsPage/>}/><Route path="reports/:id" element={<ReportDetail/>}/><Route path="leaderboard" element={<LeaderboardPage/>}/><Route path="notifications" element={<NotificationsPage/>}/><Route path="profile" element={<ProfilePage/>}/>
     <Route element={<Protected role={['admin','sales','trainer']}/>}> <Route path="batches" element={<BatchesPage/>}/><Route path="students" element={<StudentsPage/>}/><Route path="students/:id" element={<PerformancePage/>}/><Route path="courses" element={<CoursesPage/>}/><Route path="topics" element={<CoursesPage topics/>}/></Route><Route element={<Protected role={['admin','sales']}/>}> <Route path="team" element={<StaffPage/>}/></Route><Route element={<Protected role={['admin','trainer']}/> }><Route path="materials" element={<MaterialsPage/>}/></Route><Route element={<Protected role="admin"/>}><Route path="settings" element={<SettingsPage/>}/></Route>
-    <Route element={<Protected role={['admin','sales']}/> }><Route path="mentors" element={<MentorAssignments/>}/></Route>
+    <Route element={<Protected role={['admin','sales']}/> }><Route path="mentors" element={<MentorAssignments/>}/><Route path="branches" element={<BranchesPage/>}/></Route>
     <Route element={<Protected role="student"/>}><Route path="learning-path" element={<LearningPath/>}/></Route>
     <Route element={<Protected role={['admin','sales','student']}/> }><Route path="finance" element={<Finance/>}/></Route>
     <Route element={<Protected role={['admin','sales','student']}/> }><Route path="certificates" element={<CertificatesPage/>}/></Route>

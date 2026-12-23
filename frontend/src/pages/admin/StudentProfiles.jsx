@@ -89,7 +89,7 @@ const Embedded = ({ children }) => <div className="enroll-upload">{children}</di
 
 export function StudentProfileEditor({ student, close, onChange }) {
   const path = `/admin/students/${student.id}/`;
-  const [fields, setFields] = useState({ phone: student.phone, mode: student.mode, language: student.language });
+  const [fields, setFields] = useState({ admission_number: student.admission_number ?? '', phone: student.phone, mode: student.mode, language: student.language });
   const [password, setPassword] = useState('');
   const [hasPassword, setHasPassword] = useState(student.has_password);
   const [busy, setBusy] = useState(false);
@@ -112,6 +112,7 @@ export function StudentProfileEditor({ student, close, onChange }) {
 
   return <Modal title={`Student profile — ${student.name}`} onClose={close}>
     <form onSubmit={event => save(event, () => api.patch(path, fields), 'Student profile updated.')}>
+      <Field label="Admission number"><input maxLength={40} value={fields.admission_number} onChange={event => setFields(current => ({ ...current, admission_number: event.target.value }))}/></Field>
       <StudentProfileFields values={fields} onChange={(name, value) => setFields(current => ({ ...current, [name]: value }))}/>
       <Button busy={busy} type="submit">Save profile</Button>
     </form>

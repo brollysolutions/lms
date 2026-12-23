@@ -18,6 +18,8 @@ class StudentFee(Timestamped):
     batch = models.ForeignKey('courses.Batch', on_delete=models.CASCADE, related_name='student_fees')
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='fees')
     amount = models.DecimalField(max_digits=12, decimal_places=2)
+    # Part of `amount` that is the registration fee (charged on top of the course fee).
+    registration_fee = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['batch', 'student'], name='unique_student_fee')]
@@ -31,6 +33,8 @@ class FeePayment(Timestamped):
     method = models.CharField(max_length=10, choices=PAYMENT_METHODS, default='upi')
     reference = models.CharField(max_length=80, blank=True)
     note = models.CharField(max_length=200, blank=True)
+    paid_to = models.CharField(max_length=80, blank=True)
+    screenshot_url = models.URLField(max_length=500, blank=True)
     source = models.CharField(max_length=10, choices=[('manual', 'Manual'), ('upload', 'File upload')], default='manual')
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
                                     related_name='recorded_payments')
