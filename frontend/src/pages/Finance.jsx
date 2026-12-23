@@ -1,261 +1,217 @@
-﻿import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Download, FileSpreadsheet, FileText, Plus, Receipt, Upload } from 'lucide-react';
+import { api, allPages, download, errorText } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Button, Field, PageHeader, useToast } from '../components/ui';
+import { useApi } from '../hooks/useApi';
+import { ActionButton, Badge, Button, Empty, ErrorState, Field, Loading, Modal, PageHeader, useToast } from '../components/ui';
+import { FileForm } from './admin/StudentProfiles';
+import FinanceDemo from './FinanceDemo';
+import { SPREADSHEET_ACCEPT, downloadText, formatINR, formatPercent, templateCsv } from '../utils/files';
 import './finance.css';
 
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
-const formatMoney = paise => money.format(paise / 100);
-const amountInPaise = value => Math.round(Number(value) * 100);
-const demoCourses = [
-  { id: 'marketing', name: 'Digital Marketing', fee: 1200000 },
-  { id: 'analytics', name: 'Marketing Analytics', fee: 600000 },
-  { id: 'bundle', name: 'Digital Marketing + Analytics bundle', fee: 1500000 },
-];
-const demoStudents = ['Asha Rao', 'Ravi Kumar'];
-const initialLedger = [
-  { id: 'demo-1', person: 'Asha Rao', kind: 'charge', amount: 1200000, detail: 'Digital Marketing', date: 'Demo opening balance' },
-  { id: 'demo-2', person: 'Asha Rao', kind: 'payment', amount: 400000, detail: 'Bank transfer', date: 'Demo opening balance' },
-  { id: 'demo-3', person: 'Ravi Kumar', kind: 'charge', amount: 600000, detail: 'Marketing Analytics', date: 'Demo opening balance' },
-];
-const signs = { charge: 1, payment: -1, credit: -1, refund: 1 };
-const discountRates = { DEMO10: 0.1, REFER5: 0.05 };
-const balanceFor = (rows, person) => rows.filter(row => row.person === person)
-  .reduce((balance, row) => balance + signs[row.kind] * row.amount, 0);
-const totalFor = (rows, kind) => rows.filter(row => row.kind === kind)
-  .reduce((sum, row) => sum + row.amount, 0);
-const newEntry = (person, kind, amount, detail, extra = {}) => ({
-  id: crypto.randomUUID(), person, kind, amount, detail, date: new Date().toLocaleString(), ...extra,
-});
-
-function download(name, content, type) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function exportRows(name, headers, rows) {
-  const csv = [headers, ...rows].map(row => row.map(value => {
-    const cell = String(value);
-    return '"' + (/^[\s]*[=+@-]/.test(cell) && typeof value === 'string' ? "'" : '') + cell.replaceAll('"', '""') + '"';
-  }).join(',')).join('\r\n');
-  download(name + '.csv', csv, 'text/csv;charset=utf-8');
-}
+const METHODS = [['upi', 'UPI'], ['bank', 'Bank transfer'], ['card', 'Card'], ['cash', 'Cash'], ['cheque', 'Cheque'], ['razorpay', 'Razorpay'], ['emi', 'EMI / Loan'], ['other', 'Other']];
+const STATUS = { paid: ['Paid', 'positive'], partial: ['Partly paid', 'caution'], unpaid: ['Unpaid', 'negative'], no_fee: ['No fee set', 'neutral'] };
+const today = () => new Date().toISOString().slice(0, 10);
 
 export default function Finance() {
   const { user } = useAuth();
+  const [section, setSection] = useState('Fee ledger');
+  const [batches, setBatches] = useState(null);
   const toast = useToast();
-  const staff = user.role !== 'student';
-  const key = 'sf-finance-demo-v1:' + user.id;
-  const [data, setData] = useState(() => {
-    const sample = { courses: demoCourses, ledger: staff ? initialLedger : [], orders: [], audit: [] };
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? sample;
-    } catch {
-      return sample;
-    }
-  });
-  const [section, setSection] = useState(staff ? 'Ledger' : 'Course store');
-  const [person, setPerson] = useState(demoStudents[0]);
-  const [courseId, setCourseId] = useState(demoCourses[0].id);
-  const [code, setCode] = useState('');
-  const [installment, setInstallment] = useState(false);
-  const [kind, setKind] = useState('payment');
-  const { courses, ledger, orders, audit } = data;
-  const buyer = staff ? person : 'My demo account';
-  const course = courses.find(item => item.id === courseId);
-  const normalizedCode = code.trim().toUpperCase();
-  const validCode = !normalizedCode || Object.hasOwn(discountRates, normalizedCode);
-  const discount = Math.round(course.fee * (validCode ? discountRates[normalizedCode] ?? 0 : 0));
-  const orderTotal = course.fee - discount;
-  const dueNow = installment ? Math.ceil(orderTotal / 2) : orderTotal;
-  const learnerBalance = balanceFor(ledger, buyer);
-  const buyerRows = ledger.filter(row => row.person === buyer);
-  const tabs = staff ? ['Ledger', 'Course fees', 'Course store', 'My orders', 'Reports'] : ['Course store', 'My orders'];
-
-  function save(patch, message) {
-    const updated = { ...data, ...patch, audit: [...audit, { date: new Date().toLocaleString(), message }] };
-    try {
-      localStorage.setItem(key, JSON.stringify(updated));
-      setData(updated);
-      toast(message);
-    } catch {
-      toast('Browser storage is unavailable. The change was not saved.', 'error');
-    }
-  }
-
-  function postEntry(event) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const amount = amountInPaise(fields.get('amount'));
-    const detail = fields.get('detail').trim();
-    if (!Number.isSafeInteger(amount) || amount <= 0 || !detail) {
-      toast('Enter a positive amount and a reference or reason.', 'error');
-      return;
-    }
-    const refundable = totalFor(buyerRows, 'payment') - totalFor(buyerRows, 'refund');
-    const limit = kind === 'refund' ? refundable : Math.max(learnerBalance, 0);
-    if (kind !== 'charge' && amount > limit) {
-      toast('The amount exceeds the available balance for this entry.', 'error');
-      return;
-    }
-    save({ ledger: [...ledger, newEntry(buyer, kind, amount, detail)] }, 'Recorded demo ' + kind + '.');
-  }
-
-  function updateFee(event) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const fee = amountInPaise(fields.get('fee'));
-    const item = courses.find(entry => entry.id === fields.get('course'));
-    if (!Number.isSafeInteger(fee) || fee <= 0 || !item) return;
-    save({ courses: courses.map(entry => entry.id === item.id ? { ...entry, fee } : entry) },
-      item.name + ' fee changed from ' + formatMoney(item.fee) + ' to ' + formatMoney(fee));
-  }
-
-  function checkout(event) {
-    event.preventDefault();
-    if (!validCode || orders.some(order => order.person === buyer && order.courseId === course.id)) return;
-    const order = {
-      id: crypto.randomUUID(), person: buyer, courseId: course.id, course: course.name,
-      total: orderTotal, paid: dueNow, date: new Date().toLocaleString(),
-    };
-    const charge = newEntry(buyer, 'charge', order.total, order.course, { orderId: order.id });
-    const payment = newEntry(buyer, 'payment', dueNow, 'Simulated Razorpay payment', { orderId: order.id });
-    save({ orders: [...orders, order], ledger: [...ledger, charge, payment] }, 'Demo order placed.');
-  }
-
-  function payInstallment(order) {
-    const remaining = order.total - order.paid;
-    if (remaining <= 0) return;
-    const payment = newEntry(order.person, 'payment', remaining, 'Simulated final installment', { orderId: order.id });
-    save({
-      orders: orders.map(entry => entry.id === order.id ? { ...entry, paid: entry.total } : entry),
-      ledger: [...ledger, payment],
-    }, 'Demo installment paid.');
-  }
-
-  function receipt(row) {
-    download('demo-receipt-' + row.id + '.txt',
-      ['Digital Brolly LMS | DEMO RECEIPT', row.id, row.date, row.person, row.detail, formatMoney(row.amount)].join('\n'),
-      'text/plain;charset=utf-8');
-  }
-
-  const collected = totalFor(ledger, 'payment');
-  const refunded = totalFor(ledger, 'refund');
-  const outstanding = demoStudents.reduce((sum, student) => sum + Math.max(0, balanceFor(ledger, student)), 0);
-  const sampleGst = total => Math.round(total * 18 / 118);
-  const duplicate = orders.some(order => order.person === buyer && order.courseId === course.id);
-
+  useEffect(() => { if (user.role !== 'student') allPages('/batches/').then(setBatches).catch(error => toast(errorText(error), 'error')); }, [user.role]);
+  if (user.role === 'student') return <FinanceDemo/>;
+  const tabs = [['Fee ledger', Receipt], ['Upload payments', Upload], ['Reports', FileText]];
   return <div className="finance-page">
-    <PageHeader title={staff ? 'Finance demo' : 'Course store demo'}
-      description="Sample data saved in this browser. Checkout simulates payments and course access." />
+    <PageHeader title="Finance" description="Batch fees, payments and dues. Uploads and new payments update the admin dashboard and reports immediately."/>
     <nav className="finance-tabs" aria-label="Finance sections">
-      {tabs.map(tab => <Button key={tab} variant={section === tab ? 'primary' : 'secondary'}
-        aria-pressed={section === tab} onClick={() => setSection(tab)}>{tab}</Button>)}
+      {tabs.map(([tab, Icon]) => <Button key={tab} variant={section === tab ? 'primary' : 'secondary'} aria-pressed={section === tab}
+        onClick={() => setSection(tab)}><Icon size={16}/>{tab}</Button>)}
     </nav>
-
-    {staff && ['Ledger', 'Course store', 'My orders'].includes(section) && <Field label="Demo student">
-      <select value={person} onChange={event => setPerson(event.target.value)}>
-        {demoStudents.map(student => <option key={student}>{student}</option>)}
-      </select>
-    </Field>}
-
-    {section === 'Ledger' && <>
-      <section className="panel finance-panel">
-        <h2>Student ledger</h2>
-        <p>Outstanding balance <strong>{formatMoney(learnerBalance)}</strong></p>
-        <form className="finance-form" onSubmit={postEntry}>
-          <Field label="Entry type"><select value={kind} onChange={event => setKind(event.target.value)}>
-            <option value="payment">Offline payment or installment</option><option value="charge">Course charge</option>
-            <option value="credit">Referral credit or adjustment</option><option value="refund">Refund</option>
-          </select></Field>
-          <Field label="Amount (INR)"><input name="amount" type="number" min="0.01" step="0.01" required /></Field>
-          <Field label="Reference or reason"><input name="detail" maxLength={100} required /></Field>
-          <Button type="submit">Record entry</Button>
-        </form>
-      </section>
-      <section className="panel finance-panel">
-        <h2>Transactions</h2>
-        {buyerRows.length === 0 && <p>No transactions yet.</p>}
-        {[...buyerRows].reverse().map(row => <div className="finance-row" key={row.id}>
-          <div><strong>{row.kind} · {formatMoney(row.amount)}</strong><div>{row.detail} · {row.date}</div></div>
-          {row.kind === 'payment' && <Button variant="secondary" onClick={() => receipt(row)}>Download receipt</Button>}
-        </div>)}
-      </section>
-    </>}
-
-    {section === 'Course fees' && <section className="panel finance-panel">
-      <h2>Course fees</h2>
-      {courses.map(item => <form className="finance-row" key={item.id + item.fee} onSubmit={updateFee}>
-        <input type="hidden" name="course" value={item.id} />
-        <Field label={item.name + ' fee (INR)'}>
-          <input name="fee" type="number" min="0.01" step="0.01" defaultValue={item.fee / 100} required />
-        </Field>
-        <Button type="submit" variant="secondary">Save fee</Button>
-      </form>)}
-    </section>}
-
-    {section === 'Course store' && <section className="panel finance-panel">
-      <h2>Course catalogue</h2>
-      <div className="finance-catalogue">
-        {courses.map(item => <Button key={item.id} variant={courseId === item.id ? 'primary' : 'secondary'}
-          aria-pressed={courseId === item.id} onClick={() => setCourseId(item.id)}>
-          {item.name} · {formatMoney(item.fee)}
-        </Button>)}
-      </div>
-      <form className="finance-form" onSubmit={checkout}>
-        <Field label="Coupon or referral code" hint="Try DEMO10 or REFER5." error={!validCode ? 'Unknown demo code.' : undefined}>
-          <input value={code} onChange={event => setCode(event.target.value)} />
-        </Field>
-        <label className="finance-checkbox"><input type="checkbox" checked={installment}
-          onChange={event => setInstallment(event.target.checked)} /> Pay in two installments</label>
-        <p>Order total <strong>{formatMoney(orderTotal)}</strong><br />Due now <strong>{formatMoney(dueNow)}</strong></p>
-        <Button type="submit" disabled={!validCode || duplicate}>
-          {duplicate ? 'Already ordered' : 'Simulate Razorpay payment'}
-        </Button>
-      </form>
-    </section>}
-
-    {section === 'My orders' && <section className="panel finance-panel">
-      <h2>Orders for {buyer}</h2>
-      {!orders.some(order => order.person === buyer) && <p>Place a demo order in the Course store to see it here.</p>}
-      {orders.filter(order => order.person === buyer).map(order => <article className="finance-order" key={order.id}>
-        <h3>{order.course}</h3>
-        <p>{order.date} · {formatMoney(order.paid)} paid of {formatMoney(order.total)}</p>
-        <p>{order.total === order.paid ? 'Demo access granted' : 'Final installment due'}</p>
-        <div className="finance-tabs">
-          {order.total > order.paid && <Button onClick={() => payInstallment(order)}>Simulate final installment</Button>}
-          {ledger.filter(row => row.orderId === order.id && row.kind === 'payment').map((row, index) =>
-            <Button key={row.id} variant="secondary" onClick={() => receipt(row)}>Download receipt {index + 1}</Button>)}
-        </div>
-      </article>)}
-    </section>}
-
-    {section === 'Reports' && <>
-      <section className="panel finance-panel">
-        <h2>Collections and balances</h2>
-        <dl className="finance-metrics">
-          <div><dt>Net collections</dt><dd>{formatMoney(collected - refunded)}</dd></div>
-          <div><dt>Outstanding</dt><dd>{formatMoney(outstanding)}</dd></div>
-          <div><dt>Refunds</dt><dd>{formatMoney(refunded)}</dd></div>
-        </dl>
-        <div className="finance-tabs">
-          <Button variant="secondary" onClick={() => exportRows('demo-transactions', ['Date', 'Student', 'Type', 'INR', 'Reference'],
-            ledger.map(row => [row.date, row.person, row.kind, row.amount / 100, row.detail]))}>Export transactions</Button>
-          <Button variant="secondary" onClick={() => exportRows('demo-balances', ['Student', 'Outstanding INR'],
-            demoStudents.map(student => [student, balanceFor(ledger, student) / 100]))}>Export balances</Button>
-          <Button variant="secondary" onClick={() => exportRows('demo-store-gst', ['Date', 'Course', 'Total INR', 'Illustrative GST INR'],
-            orders.map(order => [order.date, order.course, order.total / 100, sampleGst(order.total) / 100]))}>Export sample GST</Button>
-        </div>
-        <p>The sample GST export assumes 18% is included in each order total.</p>
-      </section>
-      <section className="panel finance-panel">
-        <h2>Finance activity</h2>
-        {!audit.length && <p>No changes recorded yet.</p>}
-        {[...audit].reverse().map((entry, index) => <p key={index}>{entry.date} · {entry.message}</p>)}
-      </section>
-    </>}
+    {!batches ? <Loading/> : !batches.length ? <section className="panel"><Empty title="Create a batch first" description="Fees and payments are tracked per batch."/></section>
+      : section === 'Fee ledger' ? <FeeLedger batches={batches}/>
+      : section === 'Upload payments' ? <PaymentUpload batches={batches} openLedger={() => setSection('Fee ledger')}/>
+      : <Reports batches={batches}/>}
   </div>;
+}
+
+function receipt(payment, batch) {
+  downloadText(`${payment.receipt}.txt`, [
+    'Digital Brolly — PAYMENT RECEIPT', '', `Receipt: ${payment.receipt}`, `Date: ${payment.paid_on}`,
+    `Student: ${payment.student_name}`, `Batch: ${batch.title}`, `Course: ${batch.course_title}`,
+    `Amount: ${formatINR(payment.amount)}`, `Method: ${payment.method_label}`, payment.reference ? `Reference: ${payment.reference}` : '',
+  ].filter(line => line !== null).join('\r\n'), 'text/plain;charset=utf-8');
+}
+
+function FeeLedger({ batches }) {
+  const { user } = useAuth();
+  const [batchId, setBatchId] = useState(String(batches[0].id));
+  const { data, loading, error, reload } = useApi(`/finance/batches/${batchId}/`);
+  const [paying, setPaying] = useState(null);
+  const [custom, setCustom] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const toast = useToast();
+  async function saveFee(event) {
+    event.preventDefault();
+    try { await api.patch(`/finance/batches/${batchId}/`, { fee: new FormData(event.currentTarget).get('fee') }); reload(); toast('Batch fee saved.'); }
+    catch (e) { toast(errorText(e), 'error'); }
+  }
+  const students = (data?.students ?? []).filter(row => filter === 'all' || row.status === filter);
+  return <>
+    <section className="panel finance-panel">
+      <div className="finance-toolbar">
+        <Field label="Batch"><select value={batchId} onChange={event => setBatchId(event.target.value)}>
+          {batches.map(batch => <option key={batch.id} value={batch.id}>{batch.title} — {batch.course_title}{batch.is_active ? '' : ' (archived)'}</option>)}
+        </select></Field>
+        {data && <form className="finance-inline" onSubmit={saveFee} key={`${batchId}-${data.batch.fee}`}>
+          <Field label="Fee per student (INR)"><input name="fee" type="number" min="0" step="0.01" required defaultValue={data.batch.fee || ''}/></Field>
+          <Button type="submit" variant="secondary">Save fee</Button>
+        </form>}
+      </div>
+      {loading ? <Loading/> : error ? <ErrorState message={error} retry={reload}/> : <dl className="finance-metrics">
+        <div><dt>Students</dt><dd>{data.batch.students}</dd></div>
+        <div><dt>Total billed</dt><dd>{formatINR(data.batch.billed)}</dd></div>
+        <div><dt>Received</dt><dd className="positive">{formatINR(data.batch.received)}</dd></div>
+        <div><dt>Pending</dt><dd className="negative">{formatINR(data.batch.pending)}</dd></div>
+        <div><dt>Collection</dt><dd>{formatPercent(data.batch.collection_rate)}</dd></div>
+      </dl>}
+    </section>
+    {data && !loading && <>
+      <section className="panel finance-panel">
+        <div className="finance-toolbar"><h2>Student balances</h2>
+          <div className="finance-tabs">{[['all', 'All'], ['unpaid', 'Unpaid'], ['partial', 'Partly paid'], ['paid', 'Paid']].map(([key, label]) =>
+            <Button key={key} variant={filter === key ? 'primary' : 'ghost'} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</Button>)}</div></div>
+        {students.length ? <div className="table-wrap" tabIndex={0} role="region" aria-label="Student balances"><table><thead><tr>
+          <th scope="col">Student</th><th scope="col">Fee</th><th scope="col">Paid</th><th scope="col">Pending</th><th scope="col">Status</th><th scope="col">Last payment</th><th scope="col">Actions</th>
+        </tr></thead><tbody>{students.map(row => <tr key={row.student}>
+          <td><strong>{row.name}</strong><br/><small className="muted">{row.email}</small></td>
+          <td>{formatINR(row.fee)}{row.custom_fee && <><br/><small className="muted">Custom fee</small></>}</td>
+          <td>{formatINR(row.paid)}</td><td><strong>{formatINR(row.pending)}</strong></td>
+          <td><Badge tone={STATUS[row.status][1]}>{STATUS[row.status][0]}</Badge></td>
+          <td>{row.last_payment || '—'}</td>
+          <td className="finance-actions"><Button variant="secondary" onClick={() => setPaying(row)}><Plus size={14}/>Payment</Button>
+            <Button variant="ghost" onClick={() => setCustom(row)}>Custom fee</Button></td>
+        </tr>)}</tbody></table></div> : <Empty title="No students here" description="Enroll students in this batch, or change the filter."/>}
+      </section>
+      <section className="panel finance-panel">
+        <h2>Payments</h2>
+        {data.payments.length ? <div className="table-wrap" tabIndex={0} role="region" aria-label="Payments"><table><thead><tr>
+          <th scope="col">Date</th><th scope="col">Receipt</th><th scope="col">Student</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Actions</th>
+        </tr></thead><tbody>{data.payments.map(payment => <tr key={payment.id}>
+          <td>{payment.paid_on}</td><td>{payment.receipt}</td><td>{payment.student_name}</td><td><strong>{formatINR(payment.amount)}</strong></td>
+          <td>{payment.method_label}</td><td>{payment.reference || '—'}</td><td><Badge tone={payment.source === 'upload' ? 'info' : 'neutral'}>{payment.source === 'upload' ? 'File upload' : 'Manual'}</Badge></td>
+          <td className="finance-actions"><Button variant="ghost" onClick={() => receipt(payment, data.batch)}>Receipt</Button>
+            {user.role === 'admin' && <ActionButton variant="ghost" confirm="Delete this payment? Balances and reports will change." success="Payment deleted."
+              action={() => api.delete(`/finance/payments/${payment.id}/`)} onDone={reload}>Delete</ActionButton>}</td>
+        </tr>)}</tbody></table></div> : <p className="muted">No payments recorded for this batch yet.</p>}
+      </section>
+    </>}
+    {paying && <PaymentModal batchId={batchId} student={paying} close={() => setPaying(null)} onDone={() => { setPaying(null); reload(); }}/>}
+    {custom && <Modal title={`Custom fee — ${custom.name}`} onClose={() => setCustom(null)}>
+      <form onSubmit={async event => {
+        event.preventDefault();
+        try { await api.post(`/finance/batches/${batchId}/student-fee/`, { student: custom.student, fee: new FormData(event.currentTarget).get('fee') }); setCustom(null); reload(); toast('Fee updated.'); }
+        catch (e) { toast(errorText(e), 'error'); }
+      }}>
+        <p className="muted">Use for discounts or scholarships. Leave empty to use the batch fee.</p>
+        <Field label="Fee for this student (INR)"><input name="fee" type="number" min="0" step="0.01" defaultValue={custom.custom_fee ? custom.fee : ''}/></Field>
+        <div className="form-actions"><Button type="submit">Save</Button></div>
+      </form>
+    </Modal>}
+  </>;
+}
+
+function PaymentModal({ batchId, student, close, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  async function submit(event) {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    try { await api.post('/finance/payments/', { ...fields, batch: Number(batchId), student: student.student }); toast('Payment recorded.'); onDone(); }
+    catch (e) { toast(errorText(e), 'error'); } finally { setBusy(false); }
+  }
+  return <Modal title={`Record payment — ${student.name}`} onClose={close}><form onSubmit={submit}>
+    <p className="muted">Pending balance {formatINR(student.pending)}</p>
+    <div className="form-grid">
+      <Field label="Amount (INR)"><input name="amount" type="number" min="0.01" step="0.01" required defaultValue={student.pending || ''}/></Field>
+      <Field label="Payment date"><input name="paid_on" type="date" required defaultValue={today()}/></Field>
+      <Field label="Method"><select name="method" defaultValue="upi">{METHODS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></Field>
+      <Field label="Reference / UTR"><input name="reference" maxLength={80}/></Field>
+    </div>
+    <Field label="Note"><input name="note" maxLength={200}/></Field>
+    <div className="form-actions"><Button type="submit" busy={busy}>Record payment</Button></div>
+  </form></Modal>;
+}
+
+function PaymentUpload({ batches, openLedger }) {
+  const [result, setResult] = useState(null);
+  return <section className="panel finance-panel">
+    <h2>Upload payments</h2>
+    <p>Upload a bank statement export, Razorpay settlement or your own sheet as <strong>CSV or Excel (.xlsx)</strong>. Balances, reports and the admin dashboard update as soon as the upload finishes.</p>
+    <div className="finance-columns">
+      <div><strong>Required columns</strong><p><code>email</code> — student’s login email<br/><code>amount</code> — amount paid in INR</p></div>
+      <div><strong>Optional columns</strong><p><code>paid_on</code> or <code>date</code> · <code>method</code> or <code>mode</code> (UPI, NEFT, card, cash…) · <code>reference</code>, <code>transaction_id</code> or <code>utr</code> · <code>batch</code> (title or ID) · <code>fee</code> (custom fee) · <code>note</code></p></div>
+    </div>
+    <p className="muted">Rows whose reference is already recorded for the batch are skipped, so you can safely re-upload the same statement. If any row has an error, nothing is imported.</p>
+    <Button variant="ghost" onClick={() => templateCsv('payments-template.csv', [
+      ['email', 'amount', 'paid_on', 'method', 'reference', 'note'],
+      ['asha@example.com', '10000', today(), 'UPI', 'UTR123456789', 'First installment']])}><Download size={15}/>Download template</Button>
+    <FileForm label="Payments file (.csv or .xlsx, up to 2 MB)" accept={SPREADSHEET_ACCEPT} button="Upload payments" extra={
+      <Field label="Batch" hint="Used for rows without a batch column. Students in only one batch are matched automatically.">
+        <select name="batch" defaultValue=""><option value="">Match from file</option>
+          {batches.map(batch => <option key={batch.id} value={batch.id}>{batch.title} — {batch.course_title}</option>)}</select></Field>}
+      submit={async form => {
+        if (!form.get('batch')) form.delete('batch');
+        setResult(null);
+        const { data } = await api.post('/finance/payments/upload/', form);
+        setResult(data);
+      }}/>
+    {result && <div className="info-banner" role="status"><FileSpreadsheet size={22}/><div><strong>{result.created} payments imported · {formatINR(result.amount)}</strong>
+      <p>{result.skipped} duplicates skipped{result.fees_updated ? ` · ${result.fees_updated} custom fees updated` : ''}. <Button variant="ghost" onClick={openLedger}>Open fee ledger</Button></p></div></div>}
+  </section>;
+}
+
+function Reports({ batches }) {
+  const catalog = useApi('/finance/reports/catalog/');
+  const [kind, setKind] = useState('batch-summary');
+  const [filters, setFilters] = useState({ course: '', batch: '', date_from: '', date_to: '' });
+  const query = useMemo(() => new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString(), [filters]);
+  const preview = useApi(`/finance/reports/${kind}/?${query}`);
+  const toast = useToast();
+  const courses = [...new Map(batches.map(batch => [batch.course, batch.course_title])).entries()];
+  const set = (key, value) => setFilters(current => ({ ...current, [key]: value, ...(key === 'course' ? { batch: '' } : {}) }));
+  const save = format => download(`/finance/reports/${kind}/?${query}${query ? '&' : ''}format=${format}`, `${kind}.${format}`)
+    .catch(error => toast(errorText(error), 'error'));
+  return <>
+    <section className="panel finance-panel">
+      <h2>Report formats</h2>
+      <div className="report-picker">{(catalog.data ?? []).map(report => <button type="button" key={report.id}
+        className={`report-option ${kind === report.id ? 'active' : ''}`} aria-pressed={kind === report.id} onClick={() => setKind(report.id)}>
+        <FileText size={18}/><span>{report.title}</span></button>)}</div>
+      <div className="form-grid four">
+        <Field label="Course"><select value={filters.course} onChange={event => set('course', event.target.value)}>
+          <option value="">All courses</option>{courses.map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></Field>
+        <Field label="Batch"><select value={filters.batch} onChange={event => set('batch', event.target.value)}>
+          <option value="">All batches</option>{batches.filter(batch => !filters.course || String(batch.course) === filters.course)
+            .map(batch => <option key={batch.id} value={batch.id}>{batch.title}</option>)}</select></Field>
+        <Field label="Paid from"><input type="date" value={filters.date_from} onChange={event => set('date_from', event.target.value)}/></Field>
+        <Field label="Paid to"><input type="date" value={filters.date_to} onChange={event => set('date_to', event.target.value)}/></Field>
+      </div>
+      <div className="finance-tabs">
+        <Button onClick={() => save('xlsx')}><FileSpreadsheet size={16}/>Excel (.xlsx)</Button>
+        <Button variant="secondary" onClick={() => save('csv')}><Download size={16}/>CSV</Button>
+        <Button variant="secondary" onClick={() => save('pdf')}><FileText size={16}/>PDF</Button>
+      </div>
+      {kind === 'gst-summary' && <p className="muted">Assumes every collection includes 18% GST (9% CGST + 9% SGST). Confirm with your accountant before filing.</p>}
+    </section>
+    <section className="panel finance-panel">
+      <h2>{preview.data?.title ?? 'Preview'}</h2>
+      {preview.loading ? <Loading/> : preview.error ? <ErrorState message={preview.error} retry={preview.reload}/> : preview.data.rows.length ?
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Report preview"><table><thead><tr>{preview.data.headers.map(header => <th scope="col" key={header}>{header}</th>)}</tr></thead>
+          <tbody>{preview.data.rows.slice(0, 200).map((row, index) => <tr key={index} className={row[0] === 'TOTAL' ? 'finance-total' : undefined}>
+            {row.map((value, column) => <td key={column}>{typeof value === 'number' && /fee|billed|received|pending|paid|amount|gross|taxable|gst/i.test(preview.data.headers[column]) ? formatINR(value) : String(value ?? '')}</td>)}</tr>)}</tbody></table></div>
+        : <Empty title="No data for these filters" description="Record or upload payments, or widen the filters."/>}
+      {preview.data?.rows.length > 200 && <p className="muted">Showing the first 200 rows. Download the report for all {preview.data.rows.length} rows.</p>}
+    </section>
+  </>;
 }

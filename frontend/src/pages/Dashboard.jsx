@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useApi } from '../hooks/useApi';
 import { PageHeader, Loading, ErrorState, Empty } from '../components/ui';
 import { MentorDashboard } from './Mentors';
+import BusinessDashboard from '../components/BusinessDashboard';
 
 const axisTick = { fontSize: 12, fill: 'var(--muted)' };
 
@@ -57,6 +58,7 @@ function LearningDashboard() {
       <Link className="btn btn-secondary" to="/performance">Performance</Link>
       {trainer && <Link className="btn btn-primary" to={admission?'/students':manager ? '/team' : '/batches'}>{admission?'Manage students':manager ? 'Manage team' : 'My batches'}</Link>}
     </PageHeader>
+    {manager && <BusinessDashboard/>}
     <div className={trainer ? "stats-grid three" : "stats-grid"}>{stats.map(([label,value,note]) => <section className="stat-card" key={label}><span>{label}</span><strong>{value}</strong><small>{note}</small></section>)}</div>
     <section className="next-steps" aria-labelledby="next-steps-title"><div className="section-heading"><h2 id="next-steps-title">Next up</h2></div>
       <div className="next-step-grid">{nextSteps.map(({to,title,detail,label}) => <Link to={to} className="next-step-card" key={to}><h3>{title}</h3><p>{detail}</p><span className="next-step-link">{label}<ArrowRight size={15}/></span></Link>)}</div></section>

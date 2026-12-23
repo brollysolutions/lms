@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, download, errorText } from '../../api/client';
 import { Button, ErrorState, Field, Loading, Modal, useToast } from '../../components/ui';
 import { useApi } from '../../hooks/useApi';
+import { SPREADSHEET_ACCEPT, templateCsv } from '../../utils/files';
 
 export function StudentProfileFields({ values, onChange }) {
   return <>
@@ -15,7 +16,7 @@ export function StudentProfileFields({ values, onChange }) {
   </>;
 }
 
-function FileForm({ label, accept, button, submit }) {
+export function FileForm({ label, accept, button, submit, extra }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function save(event) {
@@ -33,6 +34,7 @@ function FileForm({ label, accept, button, submit }) {
     }
   }
   return <form onSubmit={save}>
+    {extra}
     <Field label={label}><input required name="file" type="file" accept={accept} disabled={busy}/></Field>
     {error && <p role="alert">{error}</p>}
     <Button type="submit" busy={busy}>{button}</Button>
@@ -51,6 +53,39 @@ export function StudentImport({ close, onDone }) {
     }}/>
   </Modal>;
 }
+
+export function CourseBulkUpload({ course, close, onDone, embedded = false }) {
+  const toast = useToast();
+  const batches = useApi(`/batches/?course=${course.id}&page_size=100`);
+  const [result, setResult] = useState(null);
+  const options = (batches.data?.results ?? batches.data ?? []).filter(batch => batch.is_active);
+  const Wrapper = embedded ? Embedded : Modal;
+  return <Wrapper title={`Bulk add students — ${course.title}`} onClose={close}>
+    <p>Upload a CSV or Excel (.xlsx) file with <strong>name</strong> and <strong>email</strong> columns. Optional columns: phone, mode (online or classroom), language (en or te), password and joined_on (the date the student joined the batch).</p>
+    <p className="muted">New emails get a student account. Existing students are enrolled without changes. Students without a password column set it later from their profile.</p>
+    <Button variant="ghost" onClick={() => templateCsv('bulk-students-template.csv', [
+      ['name', 'email', 'phone', 'mode', 'language', 'joined_on'], ['Asha Rao', 'asha@example.com', '+919876543210', 'online', 'en', '2026-08-15']])}>
+      Download template
+    </Button>
+    <FileForm label="Student file (.csv or .xlsx, up to 2 MB)" accept={SPREADSHEET_ACCEPT} button="Upload and enroll" extra={
+      <><Field label="Also add to batch (optional)"><select name="batch" defaultValue="">
+        <option value="">Course only</option>{options.map(batch => <option key={batch.id} value={batch.id}>{batch.title}</option>)}
+      </select></Field>
+      <Field label="Joined batch on (optional)" hint="Used for rows without a joined_on value. Certificates show the course duration from this date. Leave empty for today.">
+        <input type="date" name="joined_on"/></Field></>} submit={async form => {
+      if (!form.get('batch')) form.delete('batch');
+      if (!form.get('joined_on')) form.delete('joined_on');
+      const { data } = await api.post(`/courses/${course.id}/bulk-enroll/`, form);
+      setResult(data);
+      toast(`Enrolled ${data.enrolled} ${data.enrolled === 1 ? 'student' : 'students'}.`);
+      onDone();
+    }}/>
+    {result && <div className="info-banner" role="status"><div><strong>Upload complete</strong>
+      <p>{result.enrolled} enrolled · {result.created} new accounts · {result.existing} existing students{result.batch ? ` · added to ${result.batch}` : ''}</p></div></div>}
+  </Wrapper>;
+}
+
+const Embedded = ({ children }) => <div className="enroll-upload">{children}</div>;
 
 export function StudentProfileEditor({ student, close, onChange }) {
   const path = `/admin/students/${student.id}/`;

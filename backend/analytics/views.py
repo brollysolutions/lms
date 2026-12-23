@@ -55,7 +55,8 @@ class ScopedAnalyticsView(APIView):
         elif kind == 'course':
             get_object_or_404(visible_courses(request.user), pk=pk)
         else:
-            get_object_or_404(Assignment.objects.all() if request.user.role in ('admin', 'sales') else Assignment.objects.filter(trainer=request.user), pk=pk)
+            from assignments.views import accessible_assignments
+            get_object_or_404(accessible_assignments(request.user), pk=pk)
         return Response(analytics(request.user, {kind: pk},
                                   exclude_coding=request.query_params.get('exclude_coding') == '1'))
 

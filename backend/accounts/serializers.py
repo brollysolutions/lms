@@ -98,13 +98,32 @@ class ChangePasswordSerializer(serializers.Serializer):
     password = serializers.CharField(min_length=10, max_length=128, trim_whitespace=False, write_only=True)
 
 
+def course_queryset():
+    from courses.models import Course
+    return Course.objects.all()
+
+
 class StaffSerializer(serializers.ModelSerializer):
     password = AccountPasswordField(required=False)
+    # Courses an Admission Team (sales) member handles. Only the admin assigns them.
+    courses = serializers.PrimaryKeyRelatedField(source='admission_courses', many=True, required=False,
+                                                 queryset=course_queryset())
+    course_titles = serializers.SerializerMethodField()
+
+    def get_course_titles(self, user):
+        return [course.title for course in user.admission_courses.all()] if user.role == 'sales' else []
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        courses = validated_data.pop('admission_courses', None)
+        user = User.objects.create_user(**validated_data)
+        if courses is not None:
+            user.admission_courses.set(courses)
+        return user
 
     def update(self, instance, validated_data):
+        courses = validated_data.pop('admission_courses', None)
+        if courses is not None:
+            instance.admission_courses.set(courses)
         password = validated_data.pop('password', None)
         if password is not None:
             instance.set_password(password)
@@ -114,11 +133,17 @@ class StaffSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'name', 'email', 'role', 'is_active', 'bio', 'created_at', 'password']
+        fields = ['id', 'name', 'email', 'role', 'is_active', 'bio', 'created_at', 'password', 'courses', 'course_titles']
         read_only_fields = ['id', 'created_at']
 
     def validate(self, attrs):
         actor = self.context['request'].user
+        if 'courses' not in self.initial_data:
+            attrs.pop('admission_courses', None)
+        elif actor.role != 'admin':
+            raise serializers.ValidationError('Only the admin assigns courses to the Admission Team.')
+        elif attrs.get('role', getattr(self.instance, 'role', None)) != 'sales':
+            raise serializers.ValidationError('Courses are assigned to Admission Team members only.')
         role = attrs.get('role', getattr(self.instance, 'role', 'trainer'))
         if role not in (['trainer', 'sales', 'mentor'] if actor.role == 'admin' else ['trainer']):
             if not (self.instance and self.instance.pk == actor.pk and role == 'admin' and attrs.get('is_active', True)):

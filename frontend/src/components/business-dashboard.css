@@ -1,0 +1,131 @@
+/* Business overview: Power BI-style colours on frosted glass. Chart palette validated for CVD in both modes. */
+.bi-dashboard {
+  --bi-received: #257de0; --bi-pending: #f47230; --bi-score: #00b894; --bi-pass: #6a4ce2;
+  --bi-brand: #facc15;
+  --bi-gap: #ffffff;
+  --glass-bg: rgb(255 255 255 / 62%);
+  --glass-bg-strong: rgb(255 255 255 / 80%);
+  --glass-border: rgb(255 255 255 / 75%);
+  --glass-edge: rgb(30 41 59 / 8%);
+  --glass-shadow: 0 10px 30px -12px rgb(30 41 75 / 20%), inset 0 1px 0 rgb(255 255 255 / 80%);
+  --glass-blur: blur(18px) saturate(165%);
+  --glass-track: rgb(30 41 59 / 8%);
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+  display: grid; gap: 14px; padding: 18px; margin-bottom: 28px; border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(42% 36% at 6% 4%, rgb(250 204 21 / 22%), transparent 70%),
+    radial-gradient(40% 36% at 94% 8%, rgb(37 125 224 / 22%), transparent 70%),
+    radial-gradient(42% 40% at 80% 78%, rgb(106 76 226 / 16%), transparent 70%),
+    radial-gradient(38% 34% at 12% 86%, rgb(0 184 148 / 16%), transparent 70%),
+    linear-gradient(135deg, #f8fafc 0%, #eef3fb 55%, #f3f0fb 100%);
+}
+:root[data-theme="dark"] .bi-dashboard {
+  --bi-received: #338ced; --bi-pending: #e76624; --bi-score: #00a888; --bi-pass: #9887ef;
+  --bi-gap: #22304a;
+  --glass-bg: rgb(51 65 95 / 42%);
+  --glass-bg-strong: rgb(51 65 95 / 62%);
+  --glass-border: rgb(148 163 184 / 20%);
+  --glass-edge: rgb(255 255 255 / 5%);
+  --glass-shadow: 0 12px 32px -14px rgb(2 6 23 / 55%), inset 0 1px 0 rgb(255 255 255 / 8%);
+  --glass-track: rgb(255 255 255 / 10%);
+  --border: rgb(148 163 184 / 18%); --border-strong: rgb(148 163 184 / 32%);
+  --muted: #b8c2d4;
+  background:
+    radial-gradient(42% 36% at 6% 4%, rgb(250 204 21 / 10%), transparent 70%),
+    radial-gradient(40% 36% at 94% 8%, rgb(51 140 237 / 26%), transparent 70%),
+    radial-gradient(42% 40% at 80% 78%, rgb(152 135 239 / 20%), transparent 70%),
+    radial-gradient(38% 34% at 12% 86%, rgb(0 168 136 / 16%), transparent 70%),
+    linear-gradient(135deg, #1e293b 0%, #1c2740 55%, #231f3d 100%);
+}
+
+/* Glass surfaces */
+.bi-bar, .bi-tile, .bi-visual {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border); outline: 1px solid var(--glass-edge); outline-offset: -1px;
+  box-shadow: var(--glass-shadow); border-radius: 16px; min-width: 0;
+}
+
+/* Header and slicers */
+.bi-bar { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 16px 20px; color: var(--text); }
+.bi-bar::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--bi-brand); }
+.bi-bar h2 { margin: 0; font-size: 18px; letter-spacing: -.3px; }
+.bi-bar p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.bi-slicers { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.bi-slicers label { display: grid; gap: 3px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.bi-slicers select { min-width: 170px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--glass-border); background: var(--glass-bg-strong); color: var(--text); font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0; }
+.bi-slicers select:focus-visible { outline: 2px solid var(--bi-received); outline-offset: 1px; }
+.bi-clear { display: inline-flex; align-items: center; gap: 4px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--glass-bg-strong); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+
+/* KPI tiles */
+.bi-tiles { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bi-tile { position: relative; overflow: hidden; display: grid; gap: 4px; padding: 14px 16px; transition: transform .18s ease, background-color .18s ease; }
+.bi-tile::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--bi-brand), transparent); }
+.bi-tile.received::before { background: linear-gradient(90deg, var(--bi-received), transparent); }
+.bi-tile.pending::before { background: linear-gradient(90deg, var(--bi-pending), transparent); }
+.bi-tile:hover { transform: translateY(-2px); background: var(--glass-bg-strong); }
+.bi-tile-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; font-weight: 600; }
+.bi-tile.received .bi-tile-head svg { color: var(--bi-received); }
+.bi-tile.pending .bi-tile-head svg { color: var(--bi-pending); }
+.bi-tile strong { font-size: clamp(22px, 2.2vw, 28px); letter-spacing: -.6px; font-variant-numeric: tabular-nums; color: var(--text); }
+.bi-tile small { color: var(--muted); font-size: 11px; }
+
+/* Visuals */
+.bi-grid { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bi-visual { display: grid; gap: 10px; align-content: start; padding: 16px; }
+.bi-visual.span-2 { grid-column: span 2; }
+.bi-visual header h3 { margin: 0; font-size: 14px; }
+.bi-visual header p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.bi-chart { height: 240px; min-width: 0; position: relative; }
+.bi-chart.tall { height: 290px; }
+.bi-chart.perf { height: 300px; }
+.bi-chart.donut { height: 290px; }
+.bi-donut-label { position: absolute; inset: 0 0 36px; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.bi-donut-label strong { font-size: 24px; }
+.bi-donut-label span { font-size: 12px; color: var(--muted); }
+.bi-empty { margin: 0; padding: 40px 8px; text-align: center; color: var(--muted); font-size: 13px; }
+.bi-dashboard .recharts-default-tooltip {
+  background: var(--glass-bg-strong) !important; border: 1px solid var(--glass-border) !important; border-radius: 10px !important;
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); color: var(--text);
+}
+.bi-dashboard .recharts-tooltip-cursor { fill: var(--glass-track); }
+
+/* Pending list */
+.bi-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.bi-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.bi-list li span { display: grid; min-width: 0; }
+.bi-list small { color: var(--muted); font-size: 11px; }
+.bi-list em { font-style: normal; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bi-link { font-size: 13px; font-weight: 600; color: var(--bi-received); }
+
+/* Batch matrix */
+.bi-dashboard .table-wrap { background: transparent; border-color: var(--glass-edge); }
+.bi-table, .bi-table td, .bi-table th { background: transparent; }
+.bi-table td, .bi-table th { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bi-table thead th { background: var(--glass-bg-strong); color: var(--text); }
+.bi-table tbody tr:hover td { background: var(--glass-bg-strong); }
+.bi-table tr.selected td { background: rgb(37 125 224 / 14%); }
+.bi-table tfoot th, .bi-table tfoot td { font-weight: 700; border-top: 2px solid var(--border-strong); }
+.bi-row-button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.bi-pending-text { color: var(--negative); font-weight: 600; }
+.bi-databar { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 96px; }
+.bi-databar::before { content: ''; position: absolute; left: 0; width: 50px; height: 8px; border-radius: 4px; background: var(--glass-track); }
+.bi-databar > span { position: relative; display: block; height: 8px; border-radius: 4px; flex: 0 0 auto; max-width: 50px; min-width: 2px; background: var(--bi-received); }
+.bi-databar > span.score { background: var(--bi-score); }
+.bi-databar > span.pass { background: var(--bi-pass); }
+.bi-databar em { position: relative; font-style: normal; font-size: 12px; margin-left: auto; }
+
+/* Fallbacks: no blur support, or the viewer asks for less transparency / motion. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bi-bar, .bi-tile, .bi-visual { background: var(--glass-bg-strong); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bi-bar, .bi-tile, .bi-visual, .bi-dashboard .recharts-default-tooltip { background: var(--surface) !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  :root[data-theme="dark"] .bi-bar, :root[data-theme="dark"] .bi-tile, :root[data-theme="dark"] .bi-visual { background: #263450 !important; }
+}
+@media (prefers-reduced-motion: reduce) { .bi-tile { transition: none; } .bi-tile:hover { transform: none; } }
+
+@media (max-width: 1100px) { .bi-grid { grid-template-columns: minmax(0, 1fr); } .bi-visual.span-2 { grid-column: auto; } }
+@media (max-width: 900px) { .bi-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .bi-dashboard { padding: 10px; border-radius: 14px; margin-inline: -4px; } .bi-slicers, .bi-slicers label, .bi-slicers select { width: 100%; } }

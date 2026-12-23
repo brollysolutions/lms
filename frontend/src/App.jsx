@@ -7,6 +7,7 @@ import AuthPage from './pages/auth/AuthPages';
 import Dashboard from './pages/Dashboard';
 import Finance from './pages/Finance';
 import Chat from './pages/Chat';
+import CertificatesPage, { PublicCertificate } from './pages/Certificates';
 import { MentorAssignments } from './pages/Mentors';
 import { StudentsPage, CoursesPage } from './pages/admin/Management';
 import { StaffPage, BatchesPage } from './pages/admin/TeamBatches';
@@ -16,7 +17,7 @@ import { PerformancePage, LeaderboardPage, NotificationsPage, SettingsPage, Prof
 import { APP_BASE_PATH } from './utils/paths';
 function Protected({ role }) { const {user,loading}=useAuth();const {pathname}=useLocation();if(loading)return <div className="boot-loading"><Loading/></div>;if(!user)return <Navigate to={/^\/admin\/?$/i.test(pathname)?'/login?admin=1':'/login'} replace/>;if(role&&!(Array.isArray(role)?role:[role]).includes(user.role))return <Navigate to="/dashboard" replace/>;return <Outlet/>; }
 export default function App(){return <BrowserRouter basename={APP_BASE_PATH}><AuthProvider><ToastProvider><Routes>
-  <Route path="/login" element={<AuthPage/>}/><Route path="/accept-invitation" element={<Navigate to="/login" replace/>}/><Route path="/reset-password" element={<Navigate to="/login" replace/>}/>
+  <Route path="/login" element={<AuthPage/>}/><Route path="/certificates/:number" element={<PublicCertificate/>}/><Route path="/accept-invitation" element={<Navigate to="/login" replace/>}/><Route path="/reset-password" element={<Navigate to="/login" replace/>}/>
   <Route element={<Protected/>}><Route element={<AppLayout/>}>
     <Route element={<Protected role="admin"/>}><Route path="admin" element={<Navigate to="/dashboard" replace/>}/></Route>
     <Route index element={<Navigate to="/dashboard" replace/>}/><Route path="dashboard" element={<Dashboard/>}/><Route element={<Protected role={['admin','trainer','student']}/> }><Route path="classroom" element={<Classroom/>}/></Route><Route path="performance" element={<PerformancePage/>}/><Route path="reports" element={<ReportsPage/>}/><Route path="reports/:id" element={<ReportDetail/>}/><Route path="leaderboard" element={<LeaderboardPage/>}/><Route path="notifications" element={<NotificationsPage/>}/><Route path="profile" element={<ProfilePage/>}/>
@@ -24,6 +25,7 @@ export default function App(){return <BrowserRouter basename={APP_BASE_PATH}><Au
     <Route element={<Protected role={['admin','sales']}/> }><Route path="mentors" element={<MentorAssignments/>}/></Route>
     <Route element={<Protected role="student"/>}><Route path="learning-path" element={<LearningPath/>}/></Route>
     <Route element={<Protected role={['admin','sales','student']}/> }><Route path="finance" element={<Finance/>}/></Route>
+    <Route element={<Protected role={['admin','sales','student']}/> }><Route path="certificates" element={<CertificatesPage/>}/></Route>
     <Route element={<Protected role={['admin','trainer','student']}/> }><Route path="chat" element={<Chat/>}/></Route>
     <Route path="*" element={<Empty title="This page couldn’t be found" description="Choose a page from the navigation to continue."/>}/>
   </Route></Route></Routes></ToastProvider></AuthProvider></BrowserRouter>;}

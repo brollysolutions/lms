@@ -14,8 +14,11 @@ from .serializers import AssignmentSerializer, StudentAssignmentSerializer, Ques
 
 def accessible_assignments(user):
     qs = Assignment.objects.select_related('course', 'topic').prefetch_related('questions__test_cases', 'access_records')
-    if user.role in ('admin', 'sales'):
+    if user.role == 'admin':
         return qs
+    if user.role == 'sales':
+        from core.access import visible_courses
+        return qs.filter(course__in=visible_courses(user))
     if user.role == 'trainer':
         return qs.filter(trainer=user)
     return qs.filter(access_records__student=user, access_records__is_active=True, status__in=['published', 'closed'], trainer__is_active=True)

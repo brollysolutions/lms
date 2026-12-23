@@ -4,7 +4,7 @@ import { LayoutDashboard, Users, BookOpen, Layers, FileText, BarChart3, FileBarC
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui';
 import { appPath } from '../utils/paths';
-import { MessageCircle, Wallet } from 'lucide-react';
+import { Award, MessageCircle, Wallet } from 'lucide-react';
 const trainerLinks = [['/classroom','Class recordings',BookOpen],['/dashboard', 'Overview', LayoutDashboard], ['/batches','My batches',Layers], ['/students','Students',Users], ['/courses','Courses',BookOpen], ['/topics','Topics',Layers], ['/materials','Study materials',FileText], ['/performance','Student performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/leaderboard','Leaderboard',Trophy]];
 const managerLinks = [['/dashboard','Overview',LayoutDashboard],['/team','Team access',Users],['/mentors','Mentor assignments',Users],['/students','Students',Users],['/courses','Courses',BookOpen],['/batches','Batches',Layers],['/performance','Student performance',BarChart3]];
 const studentLinks = [['/classroom','My classroom',BookOpen],['/dashboard','Overview',LayoutDashboard], ['/performance','My performance',BarChart3], ['/reports','Reports',FileBarChart2], ['/learning-path','Learning path',Route], ['/leaderboard','Leaderboard',Trophy]];
@@ -42,7 +42,7 @@ export default function AppLayout() {
     ? [['Workspace',['/dashboard']],['Your learning',['/classroom']],['Your progress',['/performance','/reports','/learning-path','/leaderboard']]]
     : user.role==='mentor' ? [['Workspace',['/dashboard']]]
     : [['Workspace',['/dashboard']],['People & courses',['/team','/mentors','/students','/courses','/batches','/topics','/materials']],['Learning outcomes',['/classroom','/performance','/reports']]];
-  const financeLabel = user.role === 'student' ? 'Course store demo' : 'Finance demo';
+  const financeLabel = user.role === 'student' ? 'Course store demo' : 'Finance';
   const hasFinance = ['admin', 'sales', 'student'].includes(user.role);
   const hasChat = ['admin', 'trainer', 'student'].includes(user.role);
   const navigationLinks = [...links];
@@ -50,6 +50,11 @@ export default function AppLayout() {
   if (hasFinance) {
     navigationLinks.push(['/finance', financeLabel, Wallet]);
     navigationGroups = [...navigationGroups, ['Finance', ['/finance']]];
+  }
+  if (['admin', 'sales', 'student'].includes(user.role)) {
+    navigationLinks.push(['/certificates', user.role === 'student' ? 'My certificates' : 'Certificates', Award]);
+    navigationGroups = navigationGroups.map(([title, paths]) =>
+      [title, ['Your progress', 'Learning outcomes'].includes(title) ? [...paths, '/certificates'] : paths]);
   }
   if (hasChat) {
     navigationLinks.push(['/chat', 'Chat', MessageCircle]);

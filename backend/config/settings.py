@@ -19,7 +19,7 @@ INSTALLED_APPS = [
     'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes',
     'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
     'rest_framework', 'rest_framework_simplejwt.token_blacklist', 'corsheaders',
-    'core', 'accounts', 'courses', 'materials', 'assignments', 'submissions', 'reports', 'lms',
+    'core', 'accounts', 'courses', 'materials', 'assignments', 'submissions', 'reports', 'lms', 'certificates', 'finance',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware', 'corsheaders.middleware.CorsMiddleware',

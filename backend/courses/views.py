@@ -1,13 +1,22 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from accounts.models import User
 from core.api import IsTrainer
-from core.access import IsManager, IsStaffRole, visible_courses, visible_students
+from core.access import IsManager, IsStaffRole, visible_batches, visible_courses, visible_students
 from core.models import audit
+from core.spreadsheets import parse_date, read_table
 from .models import Course, Topic, CourseEnrollment, Batch, BatchMembership
+
+
+def joined_date(value):
+    """Parse an optional join date (ISO or dd-mm-yyyy); None when blank."""
+    if value in (None, ''):
+        return None
+    return parse_date(value)
 
 
 class CourseSerializer(serializers.ModelSerializer):
@@ -15,10 +24,24 @@ class CourseSerializer(serializers.ModelSerializer):
     trainer = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role='trainer', is_active=True), required=False)
     topic_count = serializers.IntegerField(source='topics.count', read_only=True)
     student_count = serializers.IntegerField(source='enrollments.count', read_only=True)
+    admission_team = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role='sales', is_active=True), many=True, required=False)
+    admission_team_names = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
-        fields = ['id', 'trainer', 'trainer_name', 'title', 'description', 'is_active', 'topic_count', 'student_count', 'created_at']
+        fields = ['id', 'trainer', 'trainer_name', 'title', 'description', 'is_active', 'topic_count', 'student_count',
+                  'admission_team', 'admission_team_names', 'created_at']
+
+    def get_admission_team_names(self, course):
+        return [member.name for member in course.admission_team.all()]
+
+    def validate(self, attrs):
+        # Form submissions fill in an empty list for a missing many-to-many field; only act on an explicit value.
+        if 'admission_team' not in self.initial_data:
+            attrs.pop('admission_team', None)
+        elif self.context['request'].user.role != 'admin':
+            raise serializers.ValidationError({'admission_team': 'Only the admin assigns the Admission Team to courses.'})
+        return attrs
 
 
 class TopicSerializer(serializers.ModelSerializer):
@@ -44,7 +67,7 @@ class CourseViewSet(viewsets.ModelViewSet):
         instance.delete()
 
     def get_queryset(self):
-        qs = visible_courses(self.request.user).prefetch_related('topics', 'enrollments').order_by('-created_at')
+        qs = visible_courses(self.request.user).prefetch_related('topics', 'enrollments', 'admission_team').order_by('-created_at')
         return qs.filter(title__icontains=self.request.query_params.get('search', ''))
 
     def perform_create(self, serializer):
@@ -54,12 +77,17 @@ class CourseViewSet(viewsets.ModelViewSet):
         if not trainer:
             raise serializers.ValidationError('Select the course trainer.')
         course = serializer.save(trainer=trainer)
+        if self.request.user.role == 'sales':
+            course.admission_team.add(self.request.user)
         audit(self.request.user, 'course.created', course)
 
     def perform_update(self, serializer):
         if 'trainer' in serializer.validated_data and serializer.validated_data['trainer'] != serializer.instance.trainer:
             raise serializers.ValidationError('The course owner cannot be changed; assign trainers through batches.')
-        serializer.save()
+        course = serializer.save()
+        if 'admission_team' in serializer.validated_data:
+            audit(self.request.user, 'course.admission_team_updated', course,
+                  members=[member.pk for member in course.admission_team.all()])
 
     @action(detail=True, methods=['get', 'post'])
     def enrollments(self, request, pk=None):
@@ -76,6 +104,65 @@ class CourseViewSet(viewsets.ModelViewSet):
                     CourseEnrollment.objects.update_or_create(course=course, student=student, defaults={'is_active': True})
             audit(request.user, 'course.enrolled', course, count=students.count())
         return Response(list(course.enrollments.filter(is_active=True).values('student_id', 'student__name', 'student__email')))
+
+    @action(detail=True, methods=['post'], url_path='bulk-enroll', permission_classes=[IsManager],
+            parser_classes=[MultiPartParser])
+    def bulk_enroll(self, request, pk=None):
+        """Create missing student accounts from a CSV/XLSX file and enroll everyone in this course."""
+        from accounts.serializers import InviteSerializer
+        course = self.get_object()
+        batch = None
+        if request.data.get('batch'):
+            batch = Batch.objects.filter(pk=request.data['batch'], course=course, is_active=True).first() \
+                if str(request.data['batch']).isdigit() else None
+            if batch is None:
+                raise serializers.ValidationError({'batch': 'Select an active batch of this course.'})
+        rows = read_table(request.FILES.get('file'), ['name', 'email'], ['phone', 'mode', 'language', 'password', 'joined_on'])
+        default_joined = joined_date(request.data.get('joined_on'))
+        records, emails, joined = [], set(), {}
+        for number, row in rows:
+            row = {key: value for key, value in row.items() if value != ''}
+            if 'joined_on' in row:
+                if not batch:
+                    raise serializers.ValidationError('Select a batch to use the joined_on column.')
+                try:
+                    joined[row['email'].strip().lower()] = joined_date(row.pop('joined_on'))
+                except serializers.ValidationError:
+                    raise serializers.ValidationError(f'Row {number}: use a joined_on date like 2026-08-15 or 15-08-2026.')
+            data = InviteSerializer(data=row)
+            if not data.is_valid():
+                raise serializers.ValidationError({'row': number, 'fields': data.errors})
+            email = data.validated_data['email']
+            if email in emails:
+                raise serializers.ValidationError(f'Duplicate email on row {number}.')
+            emails.add(email)
+            records.append((number, data.validated_data))
+        existing = {user.email: user for user in User.objects.filter(email__in=emails)}
+        for number, record in records:
+            user = existing.get(record['email'])
+            if user and (user.role != 'student' or not user.is_active):
+                raise serializers.ValidationError(
+                    f"Row {number}: {record['email']} belongs to a staff or inactive account.")
+        created = 0
+        try:
+            with transaction.atomic():
+                for _, record in records:
+                    student = existing.get(record['email'])
+                    if student is None:
+                        student = User.objects.create_user(**record, role='student')
+                        audit(request.user, 'student.imported', student)
+                        created += 1
+                    CourseEnrollment.objects.update_or_create(course=course, student=student, defaults={'is_active': True})
+                    if batch:
+                        join = joined.get(student.email) or default_joined
+                        BatchMembership.objects.update_or_create(
+                            batch=batch, student=student, defaults={'is_active': True, **({'joined_on': join} if join else {})})
+                audit(request.user, 'course.bulk_enrolled', course, count=len(records), created=created,
+                      batch_id=batch.pk if batch else None)
+        except IntegrityError as error:
+            raise serializers.ValidationError('An account changed during the upload. Try again.') from error
+        return Response({'enrolled': len(records), 'created': created, 'existing': len(records) - created,
+                         'batch': batch.title if batch else None}, status=201)
 
 
 class TopicViewSet(viewsets.ModelViewSet):
@@ -151,9 +238,8 @@ class BatchViewSet(viewsets.ModelViewSet):
             audit(self.request.user, 'batch.mentors_updated', batch)
 
     def get_queryset(self):
-        qs = Batch.objects.select_related('course', 'trainer').prefetch_related('memberships', 'assignments', 'mentors')
-        if self.request.user.role == 'trainer':
-            qs = qs.filter(trainer=self.request.user)
+        qs = (visible_batches(self.request.user).select_related('course', 'trainer')
+              .prefetch_related('memberships', 'assignments', 'mentors'))
         if self.request.query_params.get('course'):
             qs = qs.filter(course_id=self.request.query_params['course'])
         return qs.order_by('-created_at')
@@ -168,9 +254,27 @@ class BatchViewSet(viewsets.ModelViewSet):
             students = visible_students(request.user).filter(pk__in=ids, is_active=True)
             if students.count() != len(set(ids)):
                 raise serializers.ValidationError('Invalid students.')
+            joined_on = joined_date(request.data.get('joined_on'))
             with transaction.atomic():
                 for student in students:
-                    BatchMembership.objects.update_or_create(batch=batch, student=student, defaults={'is_active': True})
+                    BatchMembership.objects.update_or_create(batch=batch, student=student,
+                                                             defaults={'is_active': True, **({'joined_on': joined_on} if joined_on else {})})
                     CourseEnrollment.objects.update_or_create(course=batch.course, student=student, defaults={'is_active': True})
                 audit(request.user, 'batch.enrolled', batch, count=students.count())
-        return Response(list(batch.memberships.filter(is_active=True).values('student_id', 'student__name', 'student__email')))
+        return Response(list(batch.memberships.filter(is_active=True).order_by('student__name')
+                             .values('student_id', 'student__name', 'student__email', 'joined_on')))
+
+    @action(detail=True, methods=['patch'], url_path=r'members/(?P<student_id>[0-9]+)', permission_classes=[IsManager])
+    def member(self, request, pk=None, student_id=None):
+        """Correct the date a student joined the batch; certificates use it as the course start date."""
+        batch = self.get_object()
+        membership = BatchMembership.objects.filter(batch=batch, student_id=student_id, is_active=True).first()
+        if membership is None:
+            raise NotFound('This student is not an active member of the batch.')
+        joined_on = joined_date(request.data.get('joined_on'))
+        if not joined_on:
+            raise serializers.ValidationError({'joined_on': 'Enter the date the student joined.'})
+        membership.joined_on = joined_on
+        membership.save(update_fields=['joined_on', 'updated_at'])
+        audit(request.user, 'batch.member_joined_on_set', batch, student_id=membership.student_id, joined_on=str(joined_on))
+        return Response({'student_id': membership.student_id, 'joined_on': membership.joined_on})

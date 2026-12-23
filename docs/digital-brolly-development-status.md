@@ -6,9 +6,16 @@
 - Digital Brolly name and brand colours. Recording history uses an em dash and the batch filter reads “All batches”.
 - Admin and Admission Team can create batches and add students. Trainers cannot delete courses or edit organisation settings. Admin can access Topics, Study materials, Reports, and Settings across batches. API tests verify that students are denied access to staff endpoints.
 - Students with an active course enrollment can see its outline without a batch. Recordings require batch membership.
-- Admission Team accounts, permissions and dashboard.
+- Admission Team accounts, permissions and dashboard. There can be several Admission Team members; the admin assigns each one the courses they handle (in Team access or on the course), and a course can have several members. A member sees only their courses and those courses' batches, students, payments, reports, certificates and dashboard figures, plus students not yet enrolled in any course. Courses they create are assigned to them. On upgrade, existing Admission Team accounts keep access to all existing courses.
 - Mentor accounts, direct student assignments, multiple mentors per batch, and a dashboard scoped to the mentor’s assignments.
 - Student profiles with phone, study mode, preferred language, mentor assignments and private staff-managed documents. Admin and Admission Team can import CSV records and set initial passwords individually. Trainers see masked phone numbers.
+- Bulk course enrollment from CSV or Excel (.xlsx): admin and Admission Team upload name and email (optional phone, mode, language, password). Missing student accounts are created and everyone is enrolled in the course and, optionally, one of its batches.
+- Certificates: a student claims a course certificate after passing an exam (an evaluated, released assessment of the course at or above its pass mark). Admin and Admission Team can issue one without the exam; the admin can revoke. Each certificate has a public verification page at `/certificates/<number>` (for example `https://student.digitalbrolly.com/certificates/DB2026-XXXXXXXX`) with a PDF download and QR code. The link host comes from `FRONTEND_URL`.
+- Certificate design follows the Digital Brolly sample (yellow and black chevrons, Brolly logo, gold seal, signature, stamp, issued date, batch dates). Admin can keep one default design and give any course its own template: wording with {course}, {start}, {end} and {organization} placeholders, colours, seal, and uploaded logo, signature, stamp or a full background design, with a live preview. The public certificate page shows the same image as the PDF.
+- Each batch member has a join date (set when enrolling, in the bulk upload `joined_on` column, or edited in the batch roster). The course duration on a certificate runs from that join date to the batch end date (or the issue date when the batch has no end date or the student joined after it ended), and is saved on the certificate when issued. Staff can override the dates when issuing manually.
+- Issuing certificates: choose a course and a batch (or all students of the course), see each student's exam result, course dates and existing certificate, filter by passed / not passed / issued, select all, and issue in one action. Students with a certificate are skipped; students without a pass are recorded as issued by staff.
+- Finance: batch fees, per-student custom fees, manual payments and receipts, CSV/Excel payment uploads (rows with an already-recorded reference are skipped; any invalid row rejects the whole file), and reports (batch-wise collections and performance, student dues, payment register, monthly collections, payment methods, GST summary) as Excel, CSV or PDF. The student course store remains a browser-only demo.
+- Admin and Admission Team dashboard with a business overview: received and pending fees per batch, collection rate, monthly collections, payment methods, batch performance (average score, pass rate, certificates) and a batch matrix, filterable by course and batch.
 
 ## Partially implemented
 
@@ -30,7 +37,7 @@ Django REST Framework fits the API-first Python plan. A versioned API contract a
 
 - Admissions pipeline with lead stages, sources, follow-ups and automatic account and course access on conversion.
 - Attendance with manual input, classroom QR and join logs, plus absence alerts.
-- Certificates with templates, completion rules, admin approval, QR verification and internship certificates.
+- Certificate templates and internship certificates.
 - One-to-one chat between two people who share an active batch, with attachments. Chat participants can see their own conversations. LMS admins can view these conversations for moderation, and participants see a notice about admin visibility. People outside the conversation have no access unless they are LMS admins. The API checks active shared batch membership before starting a conversation or sending a message.
 - Batch group chat with attachments. Lesson and question doubt threads with mentor routing, trainer escalation and response targets.
 - Telugu and English interface toggle and captions, plus automatic recording transcripts and chapters.

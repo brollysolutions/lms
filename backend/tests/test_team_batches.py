@@ -22,6 +22,7 @@ class TeamBatchTests(TestCase):
         self.student = User.objects.create_user('learner@test.com', name='Learner')
         self.course = Course.objects.create(trainer=self.other, title='Python')
         self.batch = Batch.objects.create(course=self.course, trainer=self.trainer, title='Morning')
+        self.course.admission_team.add(self.sales)
         self.api = APIClient()
 
     def as_user(self, user):

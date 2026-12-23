@@ -1,3 +1,4 @@
+from datetime import date
 from django.conf import settings
 from django.db import models
 from core.models import Timestamped
@@ -8,6 +9,8 @@ class Course(Timestamped):
     title = models.CharField(max_length=180)
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
+    # Admission Team (sales) members who handle this course. Each sales person only sees their courses.
+    admission_team = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='admission_courses')
 
     def __str__(self):
         return self.title
@@ -44,6 +47,8 @@ class BatchMembership(Timestamped):
     batch = models.ForeignKey(Batch, on_delete=models.CASCADE, related_name='memberships')
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     is_active = models.BooleanField(default=True)
+    # The date the student actually joined; certificates use it as the course start date.
+    joined_on = models.DateField(default=date.today)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['batch', 'student'], name='unique_batch_member')]

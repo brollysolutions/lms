@@ -21,7 +21,9 @@ def analytics(user, filters=None, *, exclude_coding=False):
         assignments = assignments.exclude(questions__type__in=('coding', 'debugging'))
     if user.role == 'trainer':
         assignments = assignments.filter(trainer=user)
-    elif filters.get('trainer'):
+    elif user.role == 'sales':
+        assignments = assignments.filter(course__in=visible_courses(user))
+    if user.role != 'trainer' and filters.get('trainer'):
         assignments = assignments.filter(trainer_id=filters['trainer'])
     access = AssignmentAccess.objects.filter(assignment__in=assignments, is_active=True)
     submissions = Submission.objects.filter(assignment__in=assignments).select_related('assignment__topic', 'student')
