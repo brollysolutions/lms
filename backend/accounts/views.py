@@ -20,7 +20,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.views import TokenRefreshView
 from core.api import AuthThrottle
-from core.access import IsStaffRole, IsManager, visible_students
+from core.access import IsStaffRole, IsManager, home_branch, visible_students
 from core.models import audit
 from .models import StudentDocument, User
 from .serializers import AccountPasswordField, UserSerializer, InviteSerializer, StudentUpdateSerializer, AccessRefreshSerializer, ChangePasswordSerializer
@@ -132,7 +132,7 @@ class StudentViewSet(viewsets.ModelViewSet):
         data = InviteSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         try:
-            student = User.objects.create_user(**data.validated_data, role='student')
+            student = User.objects.create_user(**data.validated_data, role='student', branch_id=home_branch(request.user))
         except IntegrityError:
             raise serializers.ValidationError({'email': 'This email already has an account.'})
         audit(request.user, 'student.access_granted', student)
@@ -182,7 +182,7 @@ class StudentViewSet(viewsets.ModelViewSet):
         try:
             with transaction.atomic():
                 for record in records:
-                    student = User.objects.create_user(**record, role='student')
+                    student = User.objects.create_user(**record, role='student', branch_id=home_branch(request.user))
                     audit(request.user, 'student.imported', student)
         except IntegrityError as error:
             raise serializers.ValidationError('One or more email addresses already have an account.') from error

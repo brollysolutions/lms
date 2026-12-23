@@ -210,6 +210,10 @@ def branch_summary(summary, ledger, user=None):
 
 def dashboard(filters, user=None):
     batches = filtered_batches(filters, user)
+    every = filtered_batches({}, user)
+    branches = Branch.objects.filter(is_active=True).order_by('name')
+    if user is not None and user.role != 'admin':
+        branches = branches.filter(pk__in={b.branch_id for b in every})
     summary, ledger = batch_summary(batches, filters)
     billed = sum(Decimal(str(row['billed'])) for row in summary)
     received = sum(Decimal(str(row['received'])) for row in summary)
@@ -236,8 +240,8 @@ def dashboard(filters, user=None):
         'methods': method_split(batches, filters),
         'top_pending': sorted((row for row in ledger if row['pending'] > 0), key=lambda row: -row['pending'])[:10],
         'filters': {
-            'courses': sorted({(b.course_id, b.course.title) for b in filtered_batches({}, user)}, key=lambda c: c[1]),
-            'batches': [{'id': b.pk, 'title': b.title, 'course': b.course_id, 'branch': b.branch_id} for b in filtered_batches({}, user)],
-            'branches': list(Branch.objects.filter(is_active=True).order_by('name').values('id', 'name')),
+            'courses': sorted({(b.course_id, b.course.title) for b in every}, key=lambda c: c[1]),
+            'batches': [{'id': b.pk, 'title': b.title, 'course': b.course_id, 'branch': b.branch_id} for b in every],
+            'branches': list(branches.values('id', 'name')),
         },
     }

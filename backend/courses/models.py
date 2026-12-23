@@ -11,6 +11,9 @@ class Branch(Timestamped):
     address = models.CharField(max_length=240, blank=True)
     phone = models.CharField(max_length=24, blank=True)
     is_active = models.BooleanField(default=True)
+    # Admission Team member who runs the branch. They see every batch, student and payment of the branch.
+    head = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                             related_name='headed_branches', limit_choices_to={'role': 'sales'})
 
     def __str__(self):
         return self.name
@@ -65,3 +68,9 @@ class BatchMembership(Timestamped):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['batch', 'student'], name='unique_batch_member')]
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # A student without a branch belongs to the branch of the first batch they join.
+        if self.is_active and self.batch.branch_id:
+            type(self.student).objects.filter(pk=self.student_id, branch=None).update(branch=self.batch.branch_id)

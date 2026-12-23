@@ -544,3 +544,124 @@ class BranchTests(BaseCase):
 
         self.as_user(self.sales)
         self.assertEqual(self.api.patch(f'/api/staff/{self.trainer.pk}/', {'branch': ameerpet['id']}, format='json').status_code, 400)
+
+
+class BranchHeadTests(BaseCase):
+    def setUp(self):
+        super().setUp()
+        from courses.models import Branch
+        self.ameerpet = Branch.objects.create(name='Ameerpet')
+        self.kphb = Branch.objects.create(name='KPHB')
+        self.python = Course.objects.create(trainer=self.trainer, title='Python Full Stack')
+        self.batch.branch = self.ameerpet
+        self.batch.save()
+        self.python_batch = Batch.objects.create(course=self.python, trainer=self.trainer, title='PY Ameerpet', branch=self.ameerpet)
+        self.kphb_batch = Batch.objects.create(course=self.python, trainer=self.trainer, title='PY KPHB', branch=self.kphb)
+        self.local = User.objects.create_user('local@test.com', name='Local')
+        self.far = User.objects.create_user('far@test.com', name='Far')
+        BatchMembership.objects.create(batch=self.python_batch, student=self.local)
+        BatchMembership.objects.create(batch=self.kphb_batch, student=self.far)
+        self.head = User.objects.create_user('head@test.com', role='sales', name='Head', password='HeadPass#2026')
+
+    def test_admin_makes_branch_head_who_sees_only_their_branch(self):
+        self.local.refresh_from_db()
+        self.assertEqual(self.local.branch, self.ameerpet)  # joining a branch batch sets the student's branch
+        self.as_user(self.head)
+        self.assertEqual(self.api.get('/api/finance/dashboard/').data['kpis']['students'], 0)
+        self.assertEqual(self.api.patch(f'/api/branches/{self.ameerpet.pk}/', {'head': self.head.pk}, format='json').status_code, 403)
+
+        self.as_user(self.admin)
+        response = self.api.patch(f'/api/branches/{self.ameerpet.pk}/', {'head': self.head.pk}, format='json')
+        self.assertEqual((response.status_code, response.data['head_email']), (200, 'head@test.com'))
+        self.head = User.objects.get(pk=self.head.pk)
+        self.assertEqual(self.head.branch, self.ameerpet)
+        self.assertEqual(self.api.patch(f'/api/branches/{self.kphb.pk}/', {'head': self.trainer.pk}, format='json').status_code, 400)
+
+        # The head signs in with their own email and password.
+        login = APIClient().post('/api/auth/login/', {'email': 'head@test.com', 'password': 'HeadPass#2026'}, format='json')
+        self.assertEqual(login.status_code, 200, login.data)
+        self.as_user(self.head)
+        self.assertEqual(self.api.get('/api/auth/profile/').data['head_of'], [{'id': self.ameerpet.pk, 'name': 'Ameerpet'}])
+        data = self.api.get('/api/finance/dashboard/').data
+        self.assertEqual({row['title'] for row in data['batches']}, {'DM Jan 2027', 'PY Ameerpet'})
+        self.assertEqual([row['name'] for row in data['filters']['branches']], ['Ameerpet'])
+        students = {row['email'] for row in self.api.get('/api/admin/students/').data['results']}
+        self.assertIn('local@test.com', students)
+        self.assertNotIn('far@test.com', students)
+        self.assertEqual([row['name'] for row in self.api.get('/api/branches/').data], ['Ameerpet'])
+
+        # New students the head adds belong to the branch; batches they create run there.
+        created = self.api.post('/api/admin/students/', {'name': 'New', 'email': 'new@test.com'}, format='json')
+        self.assertEqual(created.status_code, 201, created.data)
+        self.assertEqual(User.objects.get(email='new@test.com').branch, self.ameerpet)
+        batch = self.api.post('/api/batches/', {'title': 'PY Feb', 'course': self.python.pk, 'trainer': self.trainer.pk}, format='json')
+        self.assertEqual((batch.status_code, batch.data['branch']), (201, self.ameerpet.pk))
+        moved = self.api.post('/api/batches/', {'title': 'PY KPHB 2', 'course': self.python.pk, 'trainer': self.trainer.pk,
+                                                'branch': self.kphb.pk}, format='json')
+        self.assertEqual(moved.status_code, 400)
+        self.assertEqual(self.api.patch(f'/api/admin/students/{self.local.pk}/', {'branch': self.kphb.pk}, format='json').status_code, 400)
+
+
+class BranchStudentUploadTests(BranchHeadTests):
+    def test_bulk_add_students_to_branch_and_download_columns(self):
+        self.ameerpet.head = self.head
+        self.ameerpet.save()
+        head = User.objects.get(pk=self.head.pk)
+        self.as_user(head)
+        path = f'/api/branches/{self.ameerpet.pk}/students/upload/'
+        bad = self.api.post(path, {'file': xlsx([
+            ['Name', 'Email', 'Phone', 'Admission Number', 'Course', 'Batch', 'Joined On'],
+            ['Ravi', 'ravi@test.com', '', '', '', 'PY KPHB', ''],
+            ['Sita', 'sita@test.com', '', '', 'Python Full Stack', 'DM Jan 2027', ''],
+        ])}, format='multipart')
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(len(bad.data['errors']), 2)
+        self.assertFalse(User.objects.filter(email='ravi@test.com').exists())
+
+        good = self.api.post(path, {'file': xlsx([
+            ['Name', 'Email', 'Phone', 'Admission Number', 'Course', 'Batch', 'Joined On'],
+            ['Ravi', 'ravi@test.com', '+919800000001', 'DB-100', '', 'PY Ameerpet', '15-01-2027'],
+            ['Sita', 'sita@test.com', '', '', 'Python Full Stack', '', ''],
+            ['Local', 'local@test.com', '', 'DB-101', '', '', ''],
+        ])}, format='multipart')
+        self.assertEqual(good.status_code, 201, good.data)
+        self.assertEqual((good.data['created'], good.data['updated'], good.data['enrolled']), (2, 1, 1))
+        other = self.api.post(path, {'file': xlsx([['Name', 'Email'], ['Far', 'far@test.com']])}, format='multipart')
+        self.assertIn('another branch', other.data['errors'][0])
+        ravi = User.objects.get(email='ravi@test.com')
+        self.assertEqual((ravi.branch, ravi.admission_number), (self.ameerpet, 'DB-100'))
+        self.assertEqual(str(BatchMembership.objects.get(student=ravi).joined_on), '2027-01-15')
+        self.assertTrue(CourseEnrollment.objects.filter(student__email='sita@test.com', course=self.python).exists())
+        self.assertEqual(User.objects.get(email='far@test.com').branch, self.kphb)
+        self.as_user(self.admin)
+        moved = self.api.post(path, {'file': xlsx([['Name', 'Email'], ['Far', 'far@test.com']])}, format='multipart')
+        self.assertEqual((moved.status_code, User.objects.get(email='far@test.com').branch), (201, self.ameerpet))
+        self.as_user(head)
+
+        data = self.api.get(f'/api/branches/{self.ameerpet.pk}/students/').data
+        self.assertEqual(data['headers'][:3], ['Admission Number', 'Name', 'Email'])
+        emails = {row[2] for row in data['rows']}
+        self.assertTrue({'ravi@test.com', 'sita@test.com', 'local@test.com'} <= emails)
+        response = self.api.get(f'/api/branches/{self.ameerpet.pk}/students/', {'format': 'xlsx'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.api.get(f'/api/branches/{self.kphb.pk}/students/').status_code, 404)
+        self.as_user(self.sales)
+        self.assertEqual(self.api.get(f'/api/branches/{self.ameerpet.pk}/students/').status_code, 403)
+
+    def test_admissions_sheet_branch_column_picks_the_branch_batch(self):
+        Batch.objects.create(course=self.python, trainer=self.trainer, title='PY Jan', branch=self.ameerpet)
+        kphb_jan = Batch.objects.create(course=self.python, trainer=self.trainer, title='PY Jan', branch=self.kphb)
+        self.as_user(self.admin)
+        headers = ['Name', 'Email', 'Branch', 'Batch', 'Total Amount', 'Paid']
+        response = self.api.post('/api/finance/admissions/upload/', {'file': xlsx([
+            headers, ['Kiran', 'kiran@test.com', 'KPHB', 'PY Jan', '30000', '10000']])}, format='multipart')
+        self.assertEqual(response.status_code, 201, response.data)
+        kiran = User.objects.get(email='kiran@test.com')
+        self.assertTrue(BatchMembership.objects.filter(student=kiran, batch=kphb_jan).exists())
+        self.assertEqual(kiran.branch, self.kphb)
+        wrong = self.api.post('/api/finance/admissions/upload/', {'file': xlsx([
+            headers, ['Mani', 'mani@test.com', 'KPHB', 'DM Jan 2027', '30000', '0']])}, format='multipart')
+        self.assertEqual(wrong.status_code, 400)
+        scoped = self.api.post('/api/finance/admissions/upload/', {'branch': self.ameerpet.pk, 'file': xlsx([
+            headers, ['Mani', 'mani@test.com', '', 'PY KPHB', '30000', '0']])}, format='multipart')
+        self.assertEqual(scoped.status_code, 400)

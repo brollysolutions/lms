@@ -32,3 +32,8 @@
 .branch-select{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.branch-select select{padding:4px 8px;font-size:12px;width:auto}
 .branch-card p{display:flex;align-items:center;gap:4px}
 .branch-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:10px 0}.branch-stats dt{font-size:11px;color:var(--muted)}.branch-stats dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}.branch-stats dd.negative{color:var(--negative)}
+.branch-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;margin:4px 0 0}
+.branch-head-fields{border:1px solid var(--border);border-radius:10px;padding:10px 14px 4px;margin:6px 0 12px}
+.branch-head-fields legend{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:0 6px}
+.branch-head-fields .segmented{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 10px;font-size:13px}
+.branch-head-fields .segmented label{display:flex;align-items:center;gap:6px;cursor:pointer}

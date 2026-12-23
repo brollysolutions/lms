@@ -143,7 +143,7 @@ function PaymentModal({ batchId, student, close, onDone }) {
   </form></Modal>;
 }
 
-const ADMISSION_HEADERS = ['Name', 'Email', 'Phone', 'Month', 'Batch', 'Reg Fee', 'Total Amount', 'Paid', 'Pending',
+const ADMISSION_HEADERS = ['Name', 'Email', 'Phone', 'Month', 'Branch', 'Batch', 'Reg Fee', 'Total Amount', 'Paid', 'Pending',
   'Payment Date', 'Payment Mode', 'Paid to', 'Payment Screenshots', 'Admission Number'];
 
 function UploadSection({ batches, openLedger }) {
@@ -157,7 +157,7 @@ function UploadSection({ batches, openLedger }) {
   </>;
 }
 
-function AdmissionsUpload({ batches, openLedger }) {
+export function AdmissionsUpload({ batches, openLedger, branch }) {
   const [result, setResult] = useState(null);
   const [failure, setFailure] = useState(null);
   return <section className="panel finance-panel">
@@ -166,16 +166,18 @@ function AdmissionsUpload({ batches, openLedger }) {
     <p className="sheet-columns">{ADMISSION_HEADERS.map(header => <code key={header}>{header}</code>)}</p>
     <ul className="sheet-rules">
       <li><strong>New students</strong> get an account and are added to the <strong>Batch</strong> and its course. The Admission Number and phone are saved on the student.</li>
+      <li><strong>Branch</strong> is optional{branch ? <> — this upload only uses batches of <strong>{branch.name}</strong></> : <>. Fill it when the same batch name runs at more than one branch</>}.</li>
       <li><strong>Fee</strong> for the batch = Total Amount + Reg Fee.</li>
       <li><strong>Paid</strong> is the total paid so far. Each upload records only the new amount since the last upload, dated by Payment Date (or the 1st of the Month). Re-upload the same sheet every month safely.</li>
       <li><strong>Pending</strong> is checked against Total + Reg Fee − Paid; differences are listed as warnings.</li>
       <li>If any row has an error, nothing is imported and every problem row is listed.</li>
     </ul>
     <Button variant="ghost" onClick={() => templateCsv('admissions-sheet-template.csv', [ADMISSION_HEADERS,
-      ['Asha Rao', 'asha@example.com', '+919876543210', 'Jan 2027', batches[0]?.title ?? 'Batch name', '5000', '35000', '15000', '25000',
+      ['Asha Rao', 'asha@example.com', '+919876543210', 'Jan 2027', branch?.name ?? batches[0]?.branch_name ?? '', batches[0]?.title ?? 'Batch name', '5000', '35000', '15000', '25000',
        today(), 'GPay', 'HDFC account', 'https://drive.google.com/…', 'DB-0001']])}><Download size={15}/>Download template</Button>
     <FileForm label="Admissions sheet (.xlsx or .csv, up to 2 MB)" accept={SPREADSHEET_ACCEPT} button="Upload sheet" submit={async form => {
       setResult(null); setFailure(null);
+      if (branch) form.set('branch', branch.id);
       try { const { data } = await api.post('/finance/admissions/upload/', form); setResult(data); }
       catch (error) {
         const errors = error.response?.data?.errors;
@@ -187,7 +189,7 @@ function AdmissionsUpload({ batches, openLedger }) {
       <ul>{failure.map(message => <li key={message}>{message}</li>)}</ul></div>}
     {result && <div className="info-banner" role="status"><FileSpreadsheet size={22}/><div>
       <strong>{result.rows} rows processed · {result.payments} new payments · {formatINR(result.amount)}</strong>
-      <p>{result.students_created} new students · {result.enrolled} added to batches · {result.fees_updated} fees set · {result.unchanged} unchanged. <Button variant="ghost" onClick={openLedger}>Open fee ledger</Button></p>
+      <p>{result.students_created} new students · {result.enrolled} added to batches · {result.fees_updated} fees set · {result.unchanged} unchanged. {openLedger && <Button variant="ghost" onClick={openLedger}>Open fee ledger</Button>}</p>
       {result.warnings.length > 0 && <details open><summary>{result.warnings.length} warnings</summary><ul>{result.warnings.map(message => <li key={message}>{message}</li>)}</ul></details>}
     </div></div>}
   </section>;

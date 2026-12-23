@@ -11,13 +11,20 @@ from .models import User
 
 class UserSerializer(serializers.ModelSerializer):
     can_change_password = serializers.SerializerMethodField()
+    branch_name = serializers.CharField(source='branch.name', read_only=True, default=None)
+    head_of = serializers.SerializerMethodField()
 
     def get_can_change_password(self, user):
         return user.has_usable_password()
 
+    def get_head_of(self, user):
+        if user.role != 'sales':
+            return []
+        return list(user.headed_branches.filter(is_active=True).values('id', 'name'))
+
     class Meta:
         model = User
-        fields = ['id', 'email', 'name', 'role', 'is_active', 'bio', 'created_at', 'can_change_password']
+        fields = ['id', 'email', 'name', 'role', 'is_active', 'bio', 'created_at', 'can_change_password', 'branch_name', 'head_of']
         read_only_fields = ['id', 'email', 'role', 'is_active', 'created_at']
 
 
@@ -60,11 +67,25 @@ class InviteSerializer(serializers.Serializer):
         return value.strip().lower()
 
 
+def branch_queryset():
+    from courses.models import Branch
+    return Branch.objects.filter(is_active=True)
+
+
 class StudentUpdateSerializer(serializers.ModelSerializer):
     phone = phone_field()
     has_password = serializers.BooleanField(source='has_usable_password', read_only=True)
     mentor = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role='mentor', is_active=True), allow_null=True, required=False)
     mentor_name = serializers.CharField(source='mentor.name', read_only=True, default=None)
+    branch = serializers.PrimaryKeyRelatedField(queryset=branch_queryset(), allow_null=True, required=False)
+    branch_name = serializers.CharField(source='branch.name', read_only=True, default=None)
+
+    def validate_branch(self, value):
+        from core.access import head_branches
+        user = self.context['request'].user
+        if user.role != 'admin' and (value is None or value.pk not in head_branches(user)):
+            raise serializers.ValidationError('Only the admin, or the branch head for their own branch, sets a student branch.')
+        return value
 
     def validate_mentor(self, value):
         if self.context['request'].user.role not in ('admin', 'sales'):
@@ -80,7 +101,7 @@ class StudentUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'email', 'name', 'is_active', 'bio', 'created_at', 'mentor', 'mentor_name', 'phone', 'mode', 'language',
-                  'admission_number', 'has_password']
+                  'admission_number', 'branch', 'branch_name', 'has_password']
         read_only_fields = ['id', 'email', 'created_at']
 
     def validate(self, attrs):
@@ -103,11 +124,6 @@ class EmailLoginSerializer(serializers.Serializer):
 class ChangePasswordSerializer(serializers.Serializer):
     current_password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
     password = serializers.CharField(min_length=10, max_length=128, trim_whitespace=False, write_only=True)
-
-
-def branch_queryset():
-    from courses.models import Branch
-    return Branch.objects.filter(is_active=True)
 
 
 def course_queryset():

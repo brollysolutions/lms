@@ -22,16 +22,16 @@ from rest_framework import serializers
 
 from accounts.models import User
 from accounts.serializers import InviteSerializer, phone_field
-from core.access import visible_batches
+from core.access import home_branch, visible_batches
 from core.models import audit
 from core.spreadsheets import parse_date, read_table
 from courses.models import BatchMembership, CourseEnrollment
 from .models import FeePayment, StudentFee
 
 REQUIRED = ['name', 'email', 'batch', 'total_amount', 'paid']
-OPTIONAL = ['phone', 'month', 'reg_fee', 'pending', 'payment_date', 'payment_mode', 'paid_to',
+OPTIONAL = ['branch', 'phone', 'month', 'reg_fee', 'pending', 'payment_date', 'payment_mode', 'paid_to',
             'payment_screenshots', 'admission_number']
-TEMPLATE_HEADERS = ['Name', 'Email', 'Phone', 'Month', 'Batch', 'Reg Fee', 'Total Amount', 'Paid', 'Pending',
+TEMPLATE_HEADERS = ['Name', 'Email', 'Phone', 'Month', 'Branch', 'Batch', 'Reg Fee', 'Total Amount', 'Paid', 'Pending',
                     'Payment Date', 'Payment Mode', 'Paid to', 'Payment Screenshots', 'Admission Number']
 MONTHS = {name.lower(): index for index, name in enumerate(month_name) if name}
 MONTHS.update({name.lower(): index for index, name in enumerate(month_abbr) if name})
@@ -93,13 +93,22 @@ def screenshot(value):
     return url
 
 
-def import_admissions(upload, actor, default_batch=None):
+def import_admissions(upload, actor, default_batch=None, branch=None):
+    """`branch` limits the sheet to one branch's batches (the upload made from a branch)."""
     rows = read_table(upload, REQUIRED, OPTIONAL, max_rows=3000)
     today = date.today()
-    batches = {}
-    for batch in visible_batches(actor).select_related('course'):
+    batches, branch_batches = {}, defaultdict(dict)
+    scope = visible_batches(actor).select_related('course', 'branch')
+    if branch is not None:
+        scope = scope.filter(branch=branch)
+    for batch in scope:
         batches[str(batch.pk)] = batch
         batches.setdefault(batch.title.strip().lower(), batch)
+        if batch.branch:
+            # The same batch title can run at several branches; the Branch column picks one.
+            for name in (str(batch.branch_id), batch.branch.name.strip().lower()):
+                branch_batches[name][str(batch.pk)] = batch
+                branch_batches[name].setdefault(batch.title.strip().lower(), batch)
     emails = {row['email'].strip().lower() for _, row in rows}
     existing = {user.email: user for user in User.objects.filter(email__in=emails)}
     numbers = {row.get('admission_number', '').strip() for _, row in rows} - {''}
@@ -123,7 +132,17 @@ def import_admissions(upload, actor, default_batch=None):
             if phone and user is not None:
                 phone = phone_field().run_validation(phone)
             key = row['batch'].strip().lower()
-            batch = batches.get(key) if key else default_batch
+            named_branch = row.get('branch', '').strip().lower()
+            if named_branch:
+                if named_branch not in branch_batches:
+                    raise serializers.ValidationError(f'Branch "{row["branch"]}" has none of your batches.')
+                batch = branch_batches[named_branch].get(key) if key else default_batch
+                if batch is not None and batch.branch_id is not None and named_branch not in (str(batch.branch_id), batch.branch.name.lower()):
+                    raise serializers.ValidationError(f'Batch {batch.title} is not at branch {row["branch"]}.')
+                if batch is None:
+                    raise serializers.ValidationError(f'Batch "{row["batch"]}" was not found at branch {row["branch"]}.')
+            else:
+                batch = batches.get(key) if key else default_batch
             if batch is None:
                 raise serializers.ValidationError(f'Batch "{row["batch"]}" was not found among your batches.')
             admission = row.get('admission_number', '').strip()[:40]
@@ -165,7 +184,7 @@ def import_admissions(upload, actor, default_batch=None):
             for item in sorted(prepared, key=lambda p: (p['paid_on'], p['row'])):
                 student = students.get(item['email'])
                 if student is None:
-                    student = User.objects.create_user(**item['profile'], role='student')
+                    student = User.objects.create_user(**item['profile'], role='student', branch_id=item['batch'].branch_id or getattr(branch, 'pk', None) or home_branch(actor))
                     students[item['email']] = student
                     summary['students_created'] += 1
                     audit(actor, 'student.imported', student, source='admissions_sheet')

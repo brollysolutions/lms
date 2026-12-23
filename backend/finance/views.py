@@ -355,7 +355,17 @@ class AdmissionsUploadView(APIView):
             batch = visible_batches(request.user).filter(pk=request.data['batch']).first() if str(request.data['batch']).isdigit() else None
             if batch is None:
                 raise serializers.ValidationError({'batch': 'Select a valid batch.'})
-        return Response(import_admissions(request.FILES.get('file'), request.user, batch), status=201)
+        branch = None
+        if request.data.get('branch'):
+            from core.access import head_branches
+            from courses.models import Branch
+            value = str(request.data['branch'])
+            branch = Branch.objects.filter(pk=value).first() if value.isdigit() else None
+            if branch is None or (request.user.role != 'admin' and branch.pk not in head_branches(request.user)):
+                raise serializers.ValidationError({'branch': 'Select your branch.'})
+            if batch is not None and batch.branch_id != branch.pk:
+                raise serializers.ValidationError({'batch': 'Select a batch of this branch.'})
+        return Response(import_admissions(request.FILES.get('file'), request.user, batch, branch), status=201)
 
 
 class FinanceReportView(APIView):

@@ -6,9 +6,9 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from accounts.models import User
 from core.api import IsTrainer
-from core.access import IsManager, IsStaffRole, visible_batches, visible_courses, visible_students
+from core.access import IsManager, IsStaffRole, head_branches, visible_batches, visible_courses, visible_students
 from core.models import audit
-from core.spreadsheets import parse_date, read_table
+from core.spreadsheets import parse_date, read_table, table_response
 from .models import Branch, Course, Topic, CourseEnrollment, Batch, BatchMembership
 
 
@@ -201,8 +201,16 @@ class BatchSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         user = self.context['request'].user
         course = attrs.get('course', getattr(self.instance, 'course', None))
+        heads = head_branches(user)
         if not course or not visible_courses(user).filter(pk=course.pk, is_active=True).exists():
             raise serializers.ValidationError('Select an accessible active course.')
+        if heads and not course.admission_team.filter(pk=user.pk).exists():
+            # A branch head runs the branch's courses, but only at their own branch.
+            if not self.instance and attrs.get('branch') is None:
+                attrs['branch'] = Branch.objects.get(pk=heads[0])
+            branch = attrs.get('branch', getattr(self.instance, 'branch', None))
+            if branch is None or branch.pk not in heads:
+                raise serializers.ValidationError('Choose your own branch for this batch.')
         if user.role == 'trainer':
             if attrs.get('trainer', user) != user:
                 raise serializers.ValidationError('You can only manage your own batches.')
@@ -283,13 +291,17 @@ class BatchViewSet(viewsets.ModelViewSet):
 
 
 class BranchSerializer(serializers.ModelSerializer):
+    head = serializers.PrimaryKeyRelatedField(queryset=User.objects.filter(role='sales', is_active=True), allow_null=True, required=False)
+    head_name = serializers.CharField(source='head.name', read_only=True, default=None)
+    head_email = serializers.CharField(source='head.email', read_only=True, default=None)
     batch_count = serializers.SerializerMethodField()
     sales_count = serializers.SerializerMethodField()
     staff_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Branch
-        fields = ['id', 'name', 'city', 'address', 'phone', 'is_active', 'batch_count', 'sales_count', 'staff_count', 'created_at']
+        fields = ['id', 'name', 'city', 'address', 'phone', 'is_active', 'head', 'head_name', 'head_email',
+                  'batch_count', 'sales_count', 'staff_count', 'created_at']
         read_only_fields = ['id', 'created_at']
 
     def get_batch_count(self, branch):
@@ -316,16 +328,49 @@ class BranchViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
 
     def get_queryset(self):
-        return Branch.objects.prefetch_related('batches', 'staff').order_by('-is_active', 'name')
+        branches = Branch.objects.select_related('head').prefetch_related('batches', 'staff').order_by('-is_active', 'name')
+        heads = head_branches(self.request.user)
+        return branches.filter(pk__in=heads) if heads else branches
+
+    def save_branch(self, serializer, action):
+        branch = serializer.save()
+        if branch.head_id:
+            # The branch head works at the branch they run.
+            User.objects.filter(pk=branch.head_id).update(branch=branch)
+        audit(self.request.user, action, branch, head=branch.head_id)
 
     def check_admin(self):
         if self.request.user.role != 'admin':
             raise PermissionDenied('Only the admin manages branches.')
 
+    def branch_for_students(self):
+        branch = self.get_object()
+        if self.request.user.role != 'admin' and branch.pk not in head_branches(self.request.user):
+            raise PermissionDenied('Only the admin and the branch head manage the students of this branch.')
+        return branch
+
+    @action(detail=True, methods=['get'], permission_classes=[IsManager])
+    def students(self, request, pk=None):
+        """The branch's students, column by column (format=json, csv or xlsx)."""
+        from .branch_students import branch_student_rows
+        branch = self.branch_for_students()
+        headers, rows = branch_student_rows(branch)
+        file_format = request.query_params.get('format', 'json')
+        if file_format in ('csv', 'xlsx'):
+            slug = ''.join(c if c.isalnum() else '-' for c in branch.name.lower()).strip('-') or 'branch'
+            return table_response(f'{slug}-students', headers, rows, file_format, title=f'{branch.name} students')
+        return Response({'headers': headers, 'rows': rows})
+
+    @action(detail=True, methods=['post'], url_path='students/upload', permission_classes=[IsManager],
+            parser_classes=[MultiPartParser])
+    def upload_students(self, request, pk=None):
+        from .branch_students import import_branch_students
+        return Response(import_branch_students(request.FILES.get('file'), self.branch_for_students(), request.user), status=201)
+
     def perform_create(self, serializer):
         self.check_admin()
-        audit(self.request.user, 'branch.created', serializer.save())
+        self.save_branch(serializer, 'branch.created')
 
     def perform_update(self, serializer):
         self.check_admin()
-        audit(self.request.user, 'branch.updated', serializer.save())
+        self.save_branch(serializer, 'branch.updated')

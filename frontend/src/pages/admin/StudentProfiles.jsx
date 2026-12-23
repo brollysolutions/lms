@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, download, errorText } from '../../api/client';
 import { Button, ErrorState, Field, Loading, Modal, useToast } from '../../components/ui';
 import { useApi } from '../../hooks/useApi';
+import { useAuth } from '../../context/AuthContext';
 import { SPREADSHEET_ACCEPT, templateCsv } from '../../utils/files';
 
 export function StudentProfileFields({ values, onChange }) {
@@ -95,6 +96,10 @@ export function StudentProfileEditor({ student, close, onChange }) {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const documents = useApi(`${path}documents/`);
+  const { user } = useAuth();
+  const canSetBranch = user.role === 'admin' || user.head_of?.length > 0;
+  const branches = useApi(canSetBranch ? '/branches/' : null);
+  const [branch, setBranch] = useState(student.branch ?? '');
 
   async function save(event, action, success) {
     event.preventDefault();
@@ -111,8 +116,12 @@ export function StudentProfileEditor({ student, close, onChange }) {
   }
 
   return <Modal title={`Student profile — ${student.name}`} onClose={close}>
-    <form onSubmit={event => save(event, () => api.patch(path, fields), 'Student profile updated.')}>
+    <form onSubmit={event => save(event, () => api.patch(path, { ...fields, ...(canSetBranch && String(branch) !== String(student.branch ?? '') ? { branch: branch === '' ? null : Number(branch) } : {}) }), 'Student profile updated.')}>
       <Field label="Admission number"><input maxLength={40} value={fields.admission_number} onChange={event => setFields(current => ({ ...current, admission_number: event.target.value }))}/></Field>
+      {canSetBranch ? <Field label="Branch"><select value={branch} onChange={event => setBranch(event.target.value)}>
+        {user.role === 'admin' && <option value="">No branch</option>}
+        {(branches.data ?? []).filter(row => row.is_active || row.id === student.branch).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+      </select></Field> : student.branch_name && <p className="muted">Branch: {student.branch_name}</p>}
       <StudentProfileFields values={fields} onChange={(name, value) => setFields(current => ({ ...current, [name]: value }))}/>
       <Button busy={busy} type="submit">Save profile</Button>
     </form>
