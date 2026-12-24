@@ -117,11 +117,21 @@ class CourseViewSet(viewsets.ModelViewSet):
                 if str(request.data['batch']).isdigit() else None
             if batch is None:
                 raise serializers.ValidationError({'batch': 'Select an active batch of this course.'})
-        rows = read_table(request.FILES.get('file'), ['name', 'email'], ['phone', 'mode', 'language', 'password', 'joined_on'])
+        rows = read_table(request.FILES.get('file'), ['name', 'email'],
+                          ['phone', 'mode', 'language', 'password', 'joined_on', 'admission_number'])
         default_joined = joined_date(request.data.get('joined_on'))
-        records, emails, joined = [], set(), {}
+        records, emails, joined, admissions = [], set(), {}, {}
+        numbers = {row.get('admission_number', '').strip() for _, row in rows} - {''}
+        taken = dict(User.objects.filter(admission_number__in=numbers).values_list('admission_number', 'email'))
         for number, row in rows:
             row = {key: value for key, value in row.items() if value != ''}
+            admission = row.pop('admission_number', '').strip()[:40]
+            if admission:
+                email = row.get('email', '').strip().lower()
+                if taken.get(admission, email) != email:
+                    raise serializers.ValidationError(f'Row {number}: Admission Number {admission} already belongs to another student.')
+                taken[admission] = email
+                admissions[email] = admission
             if 'joined_on' in row:
                 if not batch:
                     raise serializers.ValidationError('Select a batch to use the joined_on column.')
@@ -148,10 +158,14 @@ class CourseViewSet(viewsets.ModelViewSet):
             with transaction.atomic():
                 for _, record in records:
                     student = existing.get(record['email'])
+                    admission = admissions.get(record['email'], '')
                     if student is None:
-                        student = User.objects.create_user(**record, role='student')
+                        student = User.objects.create_user(**record, role='student', admission_number=admission)
                         audit(request.user, 'student.imported', student)
                         created += 1
+                    elif admission and not student.admission_number:
+                        student.admission_number = admission
+                        student.save(update_fields=['admission_number'])
                     CourseEnrollment.objects.update_or_create(course=course, student=student, defaults={'is_active': True})
                     if batch:
                         join = joined.get(student.email) or default_joined

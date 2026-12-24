@@ -365,7 +365,13 @@ class AdmissionsUploadView(APIView):
                 raise serializers.ValidationError({'branch': 'Select your branch.'})
             if batch is not None and batch.branch_id != branch.pk:
                 raise serializers.ValidationError({'batch': 'Select a batch of this branch.'})
-        return Response(import_admissions(request.FILES.get('file'), request.user, batch, branch), status=201)
+        batch_only = str(request.data.get('batch_only', '')).lower() in ('1', 'true')
+        if batch_only and batch is None:
+            raise serializers.ValidationError({'batch': 'Select the batch to upload into.'})
+        if batch_only and not batch.is_active:
+            raise serializers.ValidationError({'batch': 'This batch is archived. Reactivate it first.'})
+        return Response(import_admissions(request.FILES.get('file'), request.user, batch, branch, batch_only=batch_only),
+                        status=201)
 
 
 class FinanceReportView(APIView):

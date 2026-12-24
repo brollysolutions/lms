@@ -80,8 +80,9 @@ class TeamBatchTests(TestCase):
         for role in ['sales', 'admin', 'student']:
             self.assertEqual(self.api.post('/api/staff/', {'name':'Bad','email':role+'x@test.com','role':role}).status_code, 400)
         self.assertEqual(self.api.patch(f'/api/staff/{self.admin.pk}/', {'is_active':False}).status_code, 404)
-        self.assertEqual(self.api.post('/api/assignments/', {}).status_code, 403)
-        self.assertEqual(self.api.post('/api/ai/generate-assignment/', {}).status_code, 403)
+        # Admin and Admission Team give assignments too; an empty request is invalid, not forbidden.
+        self.assertEqual(self.api.post('/api/assignments/', {}).status_code, 400)
+        self.assertEqual(self.api.post('/api/ai/generate-assignment/', {}).status_code, 400)
         self.as_user(self.trainer)
         self.assertEqual(self.api.get('/api/staff/').status_code, 403)
         self.as_user(self.student)
@@ -203,6 +204,8 @@ class TeamBatchTests(TestCase):
         response = self.api.post('/api/assignments/import-question/', {'file':SimpleUploadedFile('task.exe', b'bad')})
         self.assertEqual(response.status_code, 400)
         self.as_user(self.sales)
+        self.assertEqual(self.api.post('/api/assignments/import-question/', {}).status_code, 400)
+        self.as_user(self.student)
         self.assertEqual(self.api.post('/api/assignments/import-question/', {}).status_code, 403)
 
     def test_course_enrollment_rejects_malformed_ids_without_server_errors(self):
@@ -259,3 +262,91 @@ class TeamBatchTests(TestCase):
         settings = self.api.get('/api/settings/')
         self.assertEqual(settings.status_code, 200)
         self.assertEqual(settings.data['organization_name'], 'Digital Brolly')
+
+
+@override_settings(PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
+class BatchSheetUploadTests(TestCase):
+    """The batch Enroll dialog uploads a CSV/XLSX with the template's column names."""
+
+    def setUp(self):
+        cache.clear()
+        self.admin = User.objects.create_user('admin@test.com', role='admin', name='Admin')
+        trainer = User.objects.create_user('trainer@test.com', role='trainer', name='Trainer')
+        self.course = Course.objects.create(trainer=trainer, title='Python')
+        self.batch = Batch.objects.create(course=self.course, trainer=trainer, title='Morning')
+        self.existing = User.objects.create_user('old@test.com', name='Old')
+        self.api = APIClient()
+        self.api.force_authenticate(self.admin)
+        self.path = f'/api/courses/{self.course.pk}/bulk-enroll/'
+
+    def test_template_headers_with_admission_numbers_in_csv_and_xlsx(self):
+        from io import BytesIO
+        from openpyxl import Workbook
+        csv = SimpleUploadedFile('s.csv', ('Name,Email,Phone,Admission Number,Mode,Language,Joined On\n'
+                                           'Asha Rao,asha@test.com,+919876543210,DB-001,online,en,2026-08-15\n'
+                                           'Old,old@test.com,,DB-002,,,\n').encode())
+        response = self.api.post(self.path, {'file': csv, 'batch': self.batch.pk}, format='multipart')
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual((response.data['created'], response.data['existing']), (1, 1))
+        asha = User.objects.get(email='asha@test.com')
+        self.assertEqual(asha.admission_number, 'DB-001')
+        self.existing.refresh_from_db()
+        self.assertEqual(self.existing.admission_number, 'DB-002')
+        self.assertEqual(BatchMembership.objects.filter(batch=self.batch, is_active=True).count(), 2)
+        self.assertTrue(CourseEnrollment.objects.filter(course=self.course, student=asha).exists())
+
+        book = Workbook()
+        book.active.append(['Name', 'Email', 'Admission Number'])
+        book.active.append(['Ravi', 'ravi@test.com', 'DB-003'])
+        buffer = BytesIO()
+        book.save(buffer)
+        xlsx = SimpleUploadedFile('s.xlsx', buffer.getvalue())
+        response = self.api.post(self.path, {'file': xlsx, 'batch': self.batch.pk}, format='multipart')
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertTrue(BatchMembership.objects.filter(batch=self.batch, student__admission_number='DB-003').exists())
+
+    def test_admission_number_of_another_student_is_rejected(self):
+        self.existing.admission_number = 'DB-009'
+        self.existing.save()
+        csv = SimpleUploadedFile('s.csv', b'name,email,admission_number\nNew,new@test.com,DB-009\n')
+        response = self.api.post(self.path, {'file': csv, 'batch': self.batch.pk}, format='multipart')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('DB-009', str(response.data))
+        self.assertFalse(User.objects.filter(email='new@test.com').exists())
+
+    def admissions(self, content, name='s.csv'):
+        upload = SimpleUploadedFile(name, content)
+        return self.api.post('/api/finance/admissions/upload/', {'file': upload, 'batch': self.batch.pk, 'batch_only': '1'},
+                             format='multipart')
+
+    def test_batch_admissions_sheet_needs_only_name_and_email(self):
+        from finance.models import FeePayment, StudentFee
+        header = ('Name,Email,Phone,Month,Batch,Reg Fee,Total Amount,Paid,Pending,Payment Date,Payment Mode,Paid to,'
+                  'Payment Screenshots,Admission Number\n')
+        sheet = (header + 'Asha Rao,asha@test.com,+919876543210,Jan 2027,Morning,5000,35000,15000,25000,2027-01-10,GPay,HDFC,,DB-001\n'
+                 'Ravi,ravi@test.com,,,,,,,,,,,,\n').encode()
+        response = self.admissions(sheet)
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual((response.data['students_created'], response.data['payments']), (2, 1))
+        self.assertEqual(BatchMembership.objects.filter(batch=self.batch, is_active=True).count(), 2)
+        asha = User.objects.get(email='asha@test.com')
+        self.assertEqual(asha.admission_number, 'DB-001')
+        self.assertEqual(StudentFee.objects.get(student=asha).amount, 40000)
+        self.assertFalse(StudentFee.objects.filter(student__email='ravi@test.com').exists())
+        self.assertFalse(FeePayment.objects.filter(student__email='ravi@test.com').exists())
+        # Re-uploading the same sheet records nothing new.
+        self.assertEqual(self.admissions(sheet).data['payments'], 0)
+        self.assertEqual(FeePayment.objects.filter(student=asha).count(), 1)
+
+        minimal = self.admissions(b'Name,Email\nNew,new@test.com\n')
+        self.assertEqual(minimal.status_code, 201, minimal.data)
+
+    def test_batch_admissions_sheet_rejects_another_batch(self):
+        Batch.objects.create(course=self.course, trainer=self.batch.trainer, title='Evening')
+        response = self.admissions(b'Name,Email,Batch\nNew,new@test.com,Evening\n')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Row 2', str(response.data))
+        self.assertFalse(User.objects.filter(email='new@test.com').exists())
+        response = self.admissions(b'Name,Email,Reg Fee\nNew,new@test.com,5000\n')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Total Amount', str(response.data))

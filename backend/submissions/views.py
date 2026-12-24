@@ -22,6 +22,9 @@ class SubmissionViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.exclude(assignment__questions__type__in=('coding', 'debugging'))
         if self.request.user.role == 'trainer':
             qs = qs.filter(assignment__trainer=self.request.user)
+        elif self.request.user.role == 'sales':
+            from core.access import visible_courses
+            qs = qs.filter(assignment__course__in=visible_courses(self.request.user))
         elif self.request.user.role == 'student':
             qs = qs.filter(student=self.request.user)
         for key in ['assignment', 'status']:

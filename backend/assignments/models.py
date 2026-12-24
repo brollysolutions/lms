@@ -2,6 +2,9 @@ from django.conf import settings
 from django.db import models
 from core.models import Timestamped
 
+# Question types the system marks on its own, with no trainer review.
+AUTO_GRADED_TYPES = ('mcq', 'multiple_select', 'fill_blank', 'output_prediction')
+
 QUESTION_TYPES = [(key, key.replace('_', ' ').title()) for key in [
     'mcq', 'multiple_select', 'fill_blank', 'short_answer', 'descriptive', 'coding',
     'debugging', 'output_prediction', 'scenario', 'genai_practical', 'project']]
@@ -26,6 +29,8 @@ class Assignment(Timestamped):
     deadline = models.DateTimeField(null=True, blank=True)
     hints_enabled = models.BooleanField(default=False)
     results_released = models.BooleanField(default=False)
+    # A certificate exam is auto-graded only: students see their score at once and a pass issues the course certificate.
+    certificate_exam = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True)
 
 

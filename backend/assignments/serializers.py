@@ -1,7 +1,21 @@
 from decimal import Decimal
 from django.db import transaction
 from rest_framework import serializers
-from .models import Assignment, Question, TestCase
+from .models import AUTO_GRADED_TYPES, Assignment, Question, TestCase
+
+MAX_QUESTIONS = 10
+
+
+def assignment_owner(user, course, batch):
+    """The trainer who owns (reviews and grades) an assignment.
+
+    Admin and Admission Team give assignments on a trainer's behalf: the assignment belongs to the batch's trainer,
+    or to the course's trainer when it has no batch.
+    """
+    if user.role not in ('admin', 'sales'):
+        return user
+    return batch.trainer if batch is not None else course.trainer
+MAX_AUTO_GRADED_QUESTIONS = 100
 
 
 class TestCaseSerializer(serializers.ModelSerializer):
@@ -79,7 +93,8 @@ class AssignmentSerializer(serializers.ModelSerializer):
         model = Assignment
         fields = ['id', 'batch', 'batch_title', 'course', 'course_title', 'topic', 'topic_title', 'material', 'title', 'description', 'learning_objectives',
                   'difficulty', 'status', 'total_marks', 'duration_minutes', 'attempts_allowed', 'passing_percentage', 'starts_at',
-                  'deadline', 'hints_enabled', 'results_released', 'questions', 'assigned_count', 'created_at', 'published_at']
+                  'deadline', 'hints_enabled', 'results_released', 'certificate_exam', 'questions', 'assigned_count',
+                  'created_at', 'published_at']
         read_only_fields = ['status', 'total_marks', 'results_released', 'published_at']
 
     def validate(self, attrs):
@@ -91,13 +106,20 @@ class AssignmentSerializer(serializers.ModelSerializer):
         if not course or not visible_courses(user).filter(pk=course.pk).exists():
             raise serializers.ValidationError('Invalid course.')
         batch = attrs.get('batch', getattr(self.instance, 'batch', None))
-        if batch and (batch.trainer_id != user.id or batch.course_id != course.pk or not batch.is_active):
-            raise serializers.ValidationError('Choose an active batch you teach in this course.')
+        if batch:
+            if user.role == 'trainer':
+                allowed = batch.trainer_id == user.id
+            else:
+                from core.access import visible_batches
+                allowed = visible_batches(user).filter(pk=batch.pk).exists()
+            if not allowed or batch.course_id != course.pk or not batch.is_active:
+                raise serializers.ValidationError('Choose an active batch you teach in this course.' if user.role == 'trainer'
+                                                  else 'Choose an active batch of this course.')
         if batch and not attrs.get('deadline', getattr(self.instance, 'deadline', None)):
             raise serializers.ValidationError('Set a deadline for this batch assignment.')
         if topic and topic.course_id != course.pk:
             raise serializers.ValidationError('Topic must belong to the course.')
-        if material and (material.trainer_id != user.id or material.course_id != course.pk):
+        if material and ((user.role == 'trainer' and material.trainer_id != user.id) or material.course_id != course.pk):
             raise serializers.ValidationError('Material must belong to the course.')
         start = attrs.get('starts_at', getattr(self.instance, 'starts_at', None))
         deadline = attrs.get('deadline', getattr(self.instance, 'deadline', None))
@@ -112,8 +134,18 @@ class AssignmentSerializer(serializers.ModelSerializer):
         if self.instance and self.instance.status != 'draft':
             raise serializers.ValidationError('Published assessments are immutable. Create a new draft for changes.')
         questions = attrs.get('questions', [])
-        if len(questions) > 10:
-            raise serializers.ValidationError('Maximum 10 questions per assignment.')
+        auto_graded = all(q.get('type') in AUTO_GRADED_TYPES for q in questions)
+        limit = MAX_AUTO_GRADED_QUESTIONS if auto_graded else MAX_QUESTIONS
+        if len(questions) > limit:
+            raise serializers.ValidationError(
+                f'Maximum {MAX_QUESTIONS} questions per assignment, or {MAX_AUTO_GRADED_QUESTIONS} when every question is '
+                'MCQ, multiple select, fill in the blank or output prediction.')
+        if attrs.get('certificate_exam', getattr(self.instance, 'certificate_exam', False)):
+            types = [q.get('type') for q in questions] if 'questions' in attrs else                 list(self.instance.questions.values_list('type', flat=True)) if self.instance else []
+            if any(kind not in AUTO_GRADED_TYPES for kind in types):
+                raise serializers.ValidationError(
+                    'A certificate exam can only use MCQ, multiple select, fill in the blank and output prediction '
+                    'questions, so it is marked automatically.')
         if any(len(q.get('test_cases', [])) > 1 for q in questions):
             raise serializers.ValidationError('Use one expected-output check per question.')
         titles = [q['title'].strip().lower() for q in questions]
@@ -159,7 +191,7 @@ class StudentAssignmentSerializer(serializers.ModelSerializer):
         model = Assignment
         fields = ['id', 'title', 'description', 'batch_title', 'course_title', 'topic_title', 'difficulty', 'status', 'total_marks',
                   'duration_minutes', 'attempts_allowed', 'passing_percentage', 'starts_at', 'deadline', 'hints_enabled',
-                  'results_released', 'questions', 'student_status', 'attempts_used']
+                  'results_released', 'certificate_exam', 'questions', 'student_status', 'attempts_used']
 
     def get_questions(self, obj):
         # A student must start an attempt before question content becomes available.
@@ -174,7 +206,7 @@ class StudentAssignmentSerializer(serializers.ModelSerializer):
         if any(s.task_completed for s in evaluated):
             return 'completed'
         if submissions.filter(status='evaluated').exists():
-            return 'evaluated' if obj.results_released else 'submitted'
+            return 'evaluated' if obj.results_released or obj.certificate_exam else 'submitted'
         if submissions.filter(status='submitted').exists():
             return 'submitted'
         if obj.deadline and obj.deadline < timezone.now():

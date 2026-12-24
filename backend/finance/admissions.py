@@ -93,9 +93,18 @@ def screenshot(value):
     return url
 
 
-def import_admissions(upload, actor, default_batch=None, branch=None):
-    """`branch` limits the sheet to one branch's batches (the upload made from a branch)."""
-    rows = read_table(upload, REQUIRED, OPTIONAL, max_rows=3000)
+def import_admissions(upload, actor, default_batch=None, branch=None, batch_only=False):
+    """`branch` limits the sheet to one branch's batches (the upload made from a branch).
+
+    `batch_only` (the upload made from one batch): only Name and Email are required, every row goes into
+    `default_batch`, and fees or payments are set only when their columns are filled in.
+    """
+    if batch_only:
+        required = ['name', 'email']
+        optional = [column for column in REQUIRED + OPTIONAL if column not in required]
+    else:
+        required, optional = REQUIRED, OPTIONAL
+    rows = read_table(upload, required, optional, max_rows=3000)
     today = date.today()
     batches, branch_batches = {}, defaultdict(dict)
     scope = visible_batches(actor).select_related('course', 'branch')
@@ -131,9 +140,14 @@ def import_admissions(upload, actor, default_batch=None, branch=None):
             phone = row.get('phone', '').strip()
             if phone and user is not None:
                 phone = phone_field().run_validation(phone)
-            key = row['batch'].strip().lower()
+            key = row.get('batch', '').strip().lower()
             named_branch = row.get('branch', '').strip().lower()
-            if named_branch:
+            if batch_only:
+                batch = default_batch
+                if key and key not in (str(batch.pk), batch.title.strip().lower()):
+                    raise serializers.ValidationError(
+                        f'Batch "{row["batch"]}" is not {batch.title}. Leave Batch empty or upload the row from its own batch.')
+            elif named_branch:
                 if named_branch not in branch_batches:
                     raise serializers.ValidationError(f'Branch "{row["branch"]}" has none of your batches.')
                 batch = branch_batches[named_branch].get(key) if key else default_batch
@@ -150,8 +164,12 @@ def import_admissions(upload, actor, default_batch=None, branch=None):
                 if taken.get(admission, email) != email or seen_numbers.get(admission, email) != email:
                     raise serializers.ValidationError(f'Admission Number {admission} already belongs to another student.')
                 seen_numbers[admission] = email
-            total, reg = money(row['total_amount'], 'Total Amount'), money(row.get('reg_fee'), 'Reg Fee')
-            paid = money(row['paid'], 'Paid')
+            has_fee = not batch_only or row.get('total_amount', '') != ''
+            if not has_fee and row.get('reg_fee', '') != '':
+                raise serializers.ValidationError('Reg Fee needs a Total Amount on the same row.')
+            has_paid = not batch_only or row.get('paid', '') != ''
+            total, reg = money(row.get('total_amount'), 'Total Amount'), money(row.get('reg_fee'), 'Reg Fee')
+            paid = money(row.get('paid'), 'Paid')
             pending = money(row.get('pending'), 'Pending') if row.get('pending', '') != '' else None
             month = month_start(row.get('month'), today) if row.get('month') else None
             paid_on = parse_date(row['payment_date']) if row.get('payment_date') else (month or today)
@@ -159,7 +177,7 @@ def import_admissions(upload, actor, default_batch=None, branch=None):
             prepared.append({
                 'row': number, 'email': email, 'name': row['name'].strip(), 'phone': phone,
                 'profile': profile, 'batch': batch, 'admission': admission, 'fee': total + reg, 'reg': reg,
-                'paid': paid, 'pending': pending, 'paid_on': paid_on, 'method': method, 'note': method_note,
+                'paid': paid, 'pending': pending, 'has_fee': has_fee, 'has_paid': has_paid, 'paid_on': paid_on, 'method': method, 'note': method_note,
                 'paid_to': row.get('paid_to', '').strip()[:80], 'screenshot': screenshot(row.get('payment_screenshots')),
             })
         except serializers.ValidationError as error:
@@ -201,16 +219,20 @@ def import_admissions(upload, actor, default_batch=None, branch=None):
                 BatchMembership.objects.filter(batch=batch, student=student, is_active=False).update(is_active=True)
                 CourseEnrollment.objects.update_or_create(course=batch.course, student=student, defaults={'is_active': True})
                 summary['enrolled'] += created
-                fee, fee_created = StudentFee.objects.get_or_create(
-                    batch=batch, student=student, defaults={'amount': item['fee'], 'registration_fee': item['reg']})
-                if not fee_created and (fee.amount, fee.registration_fee) != (item['fee'], item['reg']):
-                    fee.amount, fee.registration_fee = item['fee'], item['reg']
-                    fee.save(update_fields=['amount', 'registration_fee', 'updated_at'])
-                    summary['fees_updated'] += 1
-                elif fee_created:
-                    summary['fees_updated'] += 1
+                if not item['has_fee'] and not item['has_paid']:
+                    summary['unchanged'] += 1
+                    continue
+                if item['has_fee']:
+                    fee, fee_created = StudentFee.objects.get_or_create(
+                        batch=batch, student=student, defaults={'amount': item['fee'], 'registration_fee': item['reg']})
+                    if not fee_created and (fee.amount, fee.registration_fee) != (item['fee'], item['reg']):
+                        fee.amount, fee.registration_fee = item['fee'], item['reg']
+                        fee.save(update_fields=['amount', 'registration_fee', 'updated_at'])
+                        summary['fees_updated'] += 1
+                    elif fee_created:
+                        summary['fees_updated'] += 1
                 key = (batch.pk, item['email'])
-                increase = item['paid'] - recorded[key]
+                increase = item['paid'] - recorded[key] if item['has_paid'] else ZERO
                 if increase > 0:
                     FeePayment.objects.create(
                         batch=batch, student=student, amount=increase, paid_on=item['paid_on'], method=item['method'],
@@ -226,7 +248,7 @@ def import_admissions(upload, actor, default_batch=None, branch=None):
                 else:
                     summary['unchanged'] += 1
                 expected = max(ZERO, item['fee'] - max(item['paid'], recorded[key]))
-                if item['pending'] is not None and item['pending'] != expected:
+                if item['has_fee'] and item['pending'] is not None and item['pending'] != expected:
                     summary['warnings'].append(
                         f"Row {item['row']}: Pending in the sheet is {item['pending']}, but Total + Reg Fee − Paid is {expected}.")
             audit(actor, 'finance.admissions_uploaded', actor, rows=len(prepared), payments=summary['payments'],

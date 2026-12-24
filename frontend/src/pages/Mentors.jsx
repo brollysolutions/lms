@@ -10,11 +10,11 @@ export function MentorDashboard() {
 
   return <>
     <PageHeader title="Mentor dashboard"/>
-    <section className="panel">
+    <section className="panel form-panel">
       <h2>Directly assigned students</h2>
       {data.students.length ? <ul>{data.students.map(student => <li key={student.id}>{student.name}</li>)}</ul> : <Empty title="No directly assigned students"/>}
     </section>
-    <section className="panel">
+    <section className="panel form-panel">
       <h2>Assigned batches</h2>
       {data.batches.length ? data.batches.map(batch => <details key={batch.id}>
         <summary>{batch.title} &mdash; {batch.course}</summary>
@@ -50,13 +50,13 @@ function AssignmentForm({ records, mentors, isBatch, update }) {
     }
   }
 
-  return <form className="panel" onSubmit={save}>
+  return <form className="panel form-panel" onSubmit={save}>
     <h2>{isBatch ? 'Batch mentors' : 'Individual student mentor'}</h2>
     <Field label={label}><select value={selected} onChange={selectRecord} required disabled={busy}>
       <option value="">Select {label.toLowerCase()}</option>
       {records.map(record => <option key={record.id} value={record.id}>{isBatch ? `${record.title} — ${record.course_title}` : `${record.name} (${record.email})`}</option>)}
     </select></Field>
-    {selected && (isBatch ? <fieldset>
+    {selected && (isBatch ? <fieldset className="question-type-fieldset">
       <legend>Mentors</legend>
       {mentors.map(mentor => <div key={mentor.id}><label>
         <input type="checkbox" checked={assigned.includes(String(mentor.id))} disabled={busy} onChange={event => {

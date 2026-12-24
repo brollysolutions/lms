@@ -1,6 +1,6 @@
 import io
 import re
-from django.db.models import F
+from django.db.models import F, Q
 from submissions.models import Submission
 
 
@@ -8,11 +8,13 @@ def passed_exam(student, course):
     """Best passing, evaluated and released result for the course, or None.
 
     A student passes when an evaluated attempt on a published or closed assessment of the course
-    reaches that assessment's passing percentage and its results have been released.
+    reaches that assessment's passing percentage and its results have been released. A certificate
+    exam counts as soon as it is marked.
     """
     return (Submission.objects
-            .filter(student=student, status='evaluated', assignment__course=course,
-                    assignment__status__in=['published', 'closed'], assignment__results_released=True,
+            .filter(Q(assignment__results_released=True) | Q(assignment__certificate_exam=True),
+                    student=student, status='evaluated', assignment__course=course,
+                    assignment__status__in=['published', 'closed'],
                     percentage__gte=F('assignment__passing_percentage'))
             .select_related('assignment')
             .order_by('-percentage', '-submitted_at')

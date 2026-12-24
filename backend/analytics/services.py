@@ -54,7 +54,8 @@ def analytics(user, filters=None, *, exclude_coding=False):
         access = access.filter(assignment__in=assignments)
         submissions = submissions.filter(assignment__in=assignments)
     all_submissions = list(submissions.order_by('started_at'))
-    verified = [s for s in all_submissions if s.status == 'evaluated' and (user.role != 'student' or s.assignment.results_released)]
+    verified = [s for s in all_submissions if s.status == 'evaluated' and
+                (user.role != 'student' or s.assignment.results_released or s.assignment.certificate_exam)]
     # One best result per student/assignment prevents multiple attempts inflating totals.
     best = {}
     for sub in verified:
@@ -108,7 +109,7 @@ def analytics(user, filters=None, *, exclude_coding=False):
         'activity': [{'date':k, 'attempts':v} for k,v in sorted(activity.items())][-30:],
         'distribution': distribution,
         'recent_submissions': [{'id': s.pk, 'assignment': s.assignment.title, 'student': s.student.name,
-            'status': s.status if user.role != 'student' or s.assignment.results_released else ('in_progress' if s.status == 'in_progress' else 'submitted'),
+            'status': s.status if user.role != 'student' or s.assignment.results_released or s.assignment.certificate_exam else ('in_progress' if s.status == 'in_progress' else 'submitted'),
             'percentage': float(s.percentage) if s in verified else None, 'date': s.started_at} for s in recent],
         'upcoming': [{'id': a.pk, 'title': a.title, 'deadline': a.deadline, 'difficulty': a.difficulty} for a in upcoming],
     }

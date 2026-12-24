@@ -162,6 +162,22 @@ def finish_evaluation(user, submission):
     submission.save(update_fields=['submitted_at', 'duration_seconds'])
     recalculate(submission)
     audit(user, 'attempt.submitted', submission)
+    issue_exam_certificate(submission)
+
+
+def issue_exam_certificate(submission):
+    """Issue the course certificate when a certificate exam is passed. Never blocks the submission."""
+    assignment = submission.assignment
+    if not assignment.certificate_exam or submission.status != 'evaluated' or             submission.percentage < assignment.passing_percentage:
+        return None
+    from certificates.models import Certificate
+    from certificates.views import issue
+    if Certificate.objects.filter(student=submission.student, course=assignment.course, revoked_at=None).exists():
+        return None
+    try:
+        return issue(submission.student, assignment.course, submission.student, 'exam', submission)
+    except ValidationError:
+        return None  # Another request issued it at the same moment.
 
 
 def check_question(user, submission, question_id=None, answers=None):

@@ -3,13 +3,14 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from accounts.models import User
-from core.api import IsTrainer
+from core.access import IsStaffRole
 from core.access import visible_students
 from core.models import audit, Notification
 from .models import Assignment, AssignmentAccess
-from .serializers import AssignmentSerializer, StudentAssignmentSerializer, QuestionSerializer
+from .serializers import AssignmentSerializer, StudentAssignmentSerializer, QuestionSerializer, assignment_owner
 
 
 def accessible_assignments(user):
@@ -29,7 +30,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action not in ['list', 'retrieve', 'start']:
-            return [IsTrainer()]
+            return [IsStaffRole()]
         return super().get_permissions()
 
     def get_queryset(self):
@@ -46,6 +47,12 @@ class AssignmentViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         return AssignmentSerializer if self.request.user.role != 'student' else StudentAssignmentSerializer
 
+    @action(detail=False, methods=['post'], url_path='question-sheet', parser_classes=[MultiPartParser])
+    def question_sheet(self, request):
+        """Read a question-and-answer sheet into questions for the builder; nothing is saved here."""
+        from .question_sheet import parse_question_sheet
+        return Response({'questions': parse_question_sheet(request.FILES.get('file'))})
+
     @action(detail=False, methods=['post'], url_path='import-question')
     def import_question(self, request):
         from pathlib import Path
@@ -59,8 +66,17 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         return Response({'prompt': text})
 
     def perform_create(self, serializer):
-        assignment = serializer.save(trainer=self.request.user)
+        data = serializer.validated_data
+        assignment = serializer.save(trainer=assignment_owner(self.request.user, data['course'], data.get('batch')))
         audit(self.request.user, 'assignment.created', assignment)
+
+    def perform_update(self, serializer):
+        if self.request.user.role in ('admin', 'sales'):
+            instance, data = serializer.instance, serializer.validated_data
+            serializer.save(trainer=assignment_owner(self.request.user, data.get('course', instance.course),
+                                                     data.get('batch', instance.batch)))
+        else:
+            serializer.save()
 
     def perform_destroy(self, instance):
         if instance.status != 'draft':
@@ -75,7 +91,8 @@ class AssignmentViewSet(viewsets.ModelViewSet):
                 raise serializers.ValidationError('A nonempty draft is required.')
             if assignment.deadline and assignment.deadline <= timezone.now():
                 raise serializers.ValidationError('The deadline must be in the future.')
-            if assignment.batch_id and (not assignment.batch.is_active or assignment.batch.trainer_id != request.user.id):
+            if assignment.batch_id and (not assignment.batch.is_active or
+                                        (request.user.role == 'trainer' and assignment.batch.trainer_id != request.user.id)):
                 raise serializers.ValidationError('The assigned batch is not active.')
             for question in assignment.questions.all():
                 data = QuestionSerializer(question).data

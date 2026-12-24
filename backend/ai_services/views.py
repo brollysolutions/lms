@@ -3,7 +3,8 @@ from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from core.api import IsTrainer, AIThrottle
+from core.api import AIThrottle
+from core.access import IsStaffRole
 from core.models import audit
 from courses.models import Course, Topic
 from core.access import visible_courses
@@ -33,7 +34,7 @@ class GenerateConfig(serializers.Serializer):
 
 
 class GenerateAssignmentView(APIView):
-    permission_classes = [IsTrainer]
+    permission_classes = [IsStaffRole]
     throttle_classes = [AIThrottle]
 
     def post(self, request):
@@ -41,7 +42,10 @@ class GenerateAssignmentView(APIView):
         validator.is_valid(raise_exception=True)
         config = validator.validated_data
         course = get_object_or_404(visible_courses(request.user), pk=config['course'])
-        material = get_object_or_404(StudyMaterial, pk=config['material'], course=course, trainer=request.user) if config.get('material') else None
+        materials = StudyMaterial.objects.filter(course=course)
+        if request.user.role == 'trainer':
+            materials = materials.filter(trainer=request.user)
+        material = get_object_or_404(materials, pk=config['material']) if config.get('material') else None
         topic = get_object_or_404(Topic, pk=config['topic'], course=course) if config.get('topic') else None
         if not material and not topic and not config.get('instructions'):
             raise serializers.ValidationError('Select material or a topic, or provide detailed topic instructions.')
@@ -57,17 +61,20 @@ class GenerateAssignmentView(APIView):
         data.update(draft)
         serializer = AssignmentSerializer(data=data, context={'request': request})
         serializer.is_valid(raise_exception=True)
-        assignment = serializer.save(trainer=request.user)
+        from assignments.serializers import assignment_owner
+        data = serializer.validated_data
+        assignment = serializer.save(trainer=assignment_owner(request.user, data['course'], data.get('batch')))
         audit(request.user, 'assignment.generated', assignment)
         return Response(serializer.data, status=201)
 
 
 class RegenerateQuestionView(APIView):
-    permission_classes = [IsTrainer]
+    permission_classes = [IsStaffRole]
     throttle_classes = [AIThrottle]
 
     def post(self, request, pk):
-        assignment = get_object_or_404(Assignment, pk=pk, trainer=request.user, status='draft')
+        from assignments.views import accessible_assignments
+        assignment = get_object_or_404(accessible_assignments(request.user), pk=pk, status='draft')
         question = get_object_or_404(assignment.questions, pk=request.data.get('question_id'))
         draft = generate_assignment(request.user, {'title': assignment.title, 'number_of_questions': 1, 'question_types': [question.type],
                                     'difficulty': question.difficulty, 'total_marks': str(question.marks), 'replace_question': question.title},
