@@ -19,6 +19,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from getpass import getpass
 
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
@@ -55,6 +56,8 @@ class Command(BaseCommand):
         if not 1 <= students <= 999:
             raise CommandError('Use --students between 1 and 999.')
         secret = self.ask_password() if password else None
+        self.stdout.write('Creating demo data...')
+        self.stdout.flush()
         rng = random.Random(2026)  # Same data every run.
         with transaction.atomic():
             counts = self.seed(rng, students, secret, not no_payments)
@@ -75,20 +78,23 @@ class Command(BaseCommand):
             validate_password(secret)
         except ValidationError as error:
             raise CommandError(' '.join(error.messages))
-        return secret
+        # Hash once and reuse it: hashing separately for every account takes minutes on a small server.
+        return make_password(secret)
 
     def account(self, email, name, role, secret, **fields):
         user = User.objects.filter(email=email).first()
         if user is None:
             if fields.get('admission_number') and User.objects.filter(admission_number=fields['admission_number']).exists():
                 raise CommandError(f'Admission number {fields["admission_number"]} already belongs to a real student.')
-            return User.objects.create_user(email, secret, name=name, role=role, **fields), True
-        if user.role != role:
+            user, created = User.objects.create_user(email, None, name=name, role=role, **fields), True
+        elif user.role != role:
             raise CommandError(f'{email} already exists with role {user.role}; it was not changed.')
+        else:
+            created = False
         if secret:
-            user.set_password(secret)
+            user.password = secret  # Already hashed by ask_password.
             user.save(update_fields=['password'])
-        return user, False
+        return user, created
 
     def seed(self, rng, student_count, secret, payments):
         from courses.models import Batch, BatchMembership, Branch, Course, CourseEnrollment
@@ -148,6 +154,9 @@ class Command(BaseCommand):
             student, created = self.account(EMAIL.format(number), name, 'student', secret, mode=mode, language=language,
                                             admission_number=ADMISSION.format(number), branch=batch.branch)
             new_students += created
+            if number % 25 == 0:
+                self.stdout.write(f'  {number} students done')
+                self.stdout.flush()
             joined = batch.starts_at or today
             BatchMembership.objects.get_or_create(batch=batch, student=student,
                                                   defaults={'is_active': True, 'joined_on': joined})
